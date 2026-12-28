@@ -1,0 +1,133 @@
+{
+ "schema": "gpk.snapshot/1",
+ "url": "https://example.com/x1",
+ "final_url": "https://example.com/x1",
+ "status": 200,
+ "fetched_at": "2026-01-01T00:00:00+00:00",
+ "method": "file",
+ "html_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "lang": "zh-TW",
+ "title": "示範牌 X1 耳機",
+ "blocks": [
+  {
+   "id": "b0001",
+   "kind": "heading",
+   "level": 2,
+   "text": "示範牌 X1 耳機",
+   "path": "html>body>main",
+   "section": "",
+   "refs": [],
+   "zone": "main"
+  },
+  {
+   "id": "b0002",
+   "kind": "heading",
+   "level": 2,
+   "text": "續航",
+   "path": "html>body>main",
+   "section": "b0001",
+   "refs": [],
+   "zone": "main"
+  },
+  {
+   "id": "b0003",
+   "kind": "text",
+   "level": 0,
+   "text": "單次最長 8 小時或 10 小時的播放時間。",
+   "path": "html>body>main",
+   "section": "b0002",
+   "refs": [
+    "1"
+   ],
+   "zone": "main"
+  },
+  {
+   "id": "b0004",
+   "kind": "text",
+   "level": 0,
+   "text": "充電 10 分鐘，可聽 2 小時。",
+   "path": "html>body>main",
+   "section": "b0002",
+   "refs": [
+    "2"
+   ],
+   "zone": "main"
+  },
+  {
+   "id": "b0005",
+   "kind": "text",
+   "level": 0,
+   "text": "機身具備 IPX4 防潑水設計，支援無線充電。",
+   "path": "html>body>main",
+   "section": "b0002",
+   "refs": [],
+   "zone": "main"
+  },
+  {
+   "id": "b0006",
+   "kind": "table",
+   "level": 0,
+   "text": "重量 | 5.2 g（單耳）",
+   "path": "html>body>main",
+   "section": "b0002",
+   "refs": [],
+   "zone": "main"
+  },
+  {
+   "id": "b0007",
+   "kind": "text",
+   "level": 0,
+   "text": "保固 1 年，詳見第 3 頁。",
+   "path": "html>body>main",
+   "section": "b0002",
+   "refs": [
+    "9"
+   ],
+   "zone": "main"
+  },
+  {
+   "id": "b0010",
+   "kind": "footnote",
+   "level": 0,
+   "text": "1. 開啟降噪時最長 8 小時，關閉降噪時最長 10 小時，音量 50%。",
+   "path": "html>body>main",
+   "section": "",
+   "refs": [],
+   "zone": "main"
+  },
+  {
+   "id": "b0011",
+   "kind": "footnote",
+   "level": 0,
+   "text": "2. 使用示範牌 20W 充電器測得。",
+   "path": "html>body>main",
+   "section": "",
+   "refs": [],
+   "zone": "main"
+  }
+ ],
+ "footnotes": [
+  {
+   "marker": "1",
+   "block_id": "b0010",
+   "scope": null
+  },
+  {
+   "marker": "2",
+   "block_id": "b0011",
+   "scope": null
+  }
+ ],
+ "jsonld": [],
+ "diagnostics": {
+  "text_chars": 160,
+  "blocks": 9,
+  "numeric_expressions": 12,
+  "footnote_markers": 3,
+  "unresolved_markers": [
+   "9"
+  ],
+  "warnings": [],
+  "verdict": "ok"
+ }
+}

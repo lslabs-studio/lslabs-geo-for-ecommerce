@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Compare product specs with a rewrite, flag changed conditions and recheck edits. Works offline for one draft or a batch of SKUs.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' data: file:; base-uri 'none'; form-action 'none'">
+  <title>GEO for Ecommerce · Product copy review</title>
+  <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="ui/proof.css">
+  <script defer src="engine/csv.js"></script>
+  <script defer src="engine/check.js"></script>
+  <script defer src="ui/words.js"></script>
+  <script defer src="ui/reader.js"></script>
+  <script defer src="ui/proof.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/><rect x="4.5" y="10" width="15" height="11" rx="2"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m15 6 4 4M4 21l1-5L17 4a2.8 2.8 0 0 1 4 4L9 20Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="m9 4-5 5 5 5m-4-5h10a5 5 0 0 1 0 10H9"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 13 5 5L21 5"/></symbol>
+    <symbol id="report-icon" viewBox="0 0 24 24"><path d="M15.5 3H5v18h14V6.5Zm-.5 1v4h4M9 12h6m-6 4h5"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="ui/mark.svg" width="39" height="41" alt="">GEO for Ecommerce</div>
+      <div class="tools">
+        <span class="local"><svg aria-hidden="true"><use href="#lock"/></svg><span data-i="local">Runs offline</span></span>
+        <button type="button" id="help"><svg aria-hidden="true"><use href="#info"/></svg><span data-i="how">How it works</span></button>
+        <button type="button" id="language"><svg aria-hidden="true"><use href="#globe"/></svg><span lang="zh-TW" data-i="language">繁體中文</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to compare your draft locally.</noscript>
+    <p id="fatal" class="error" role="alert" hidden></p>
+    <section class="heading">
+      <h1><span data-i="prefix">Check the </span><em><span data-i="key">specs</span><svg viewBox="0 0 123 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8Q52-2 121 4Q80 4 50 8"/></svg></em><span data-i="suffix"> in your rewrite.</span></h1>
+      <p data-i="intro">Spot changed numbers and missing conditions before you publish a product page.</p>
+    </section>
+    <div class="mode-bar">
+      <div id="modes" role="tablist" aria-label="Input" data-label="modes">
+        <button type="button" role="tab" id="mode-example" data-mode="example" data-i="example" aria-controls="workspace" aria-selected="true">Example</button>
+        <button type="button" role="tab" id="mode-single" data-mode="single" data-i="single" aria-controls="workspace" aria-selected="false" tabindex="-1">Your copy</button>
+        <button type="button" role="tab" id="mode-batch" data-mode="batch" data-i="batch" aria-controls="workspace" aria-selected="false" tabindex="-1">Batch CSV</button>
+      </div>
+      <span id="source-note">
+        <span data-i="device">Sony WF-1000XM5</span>
+        <a href="https://helpguide.sony.net/mdr/2963/v1/en/contents/TP1000781965.html" target="_blank" rel="noopener noreferrer">
+          <span data-i="specSheet">View specs</span><svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+      </span>
+      <span id="manual-note" data-i="hint" hidden>Use the same model and variant on both sides.</span>
+    </div>
+    <section id="workspace" role="tabpanel" aria-labelledby="mode-example">
+      <section id="imports" aria-labelledby="import-heading" hidden>
+        <div id="file-zone">
+          <div>
+            <h2 id="import-heading" data-i="drop">Drop a CSV here or choose a file</h2>
+            <p><span data-i="format">UTF-8 with columns</span> <code>sku,reference,draft</code></p>
+            <p data-i="restrictions">Up to 500 rows and 2 MB. Allow 120 characters per SKU and 12,000 per text field.</p>
+          </div>
+          <div class="actions">
+            <input type="file" accept=".csv,text/csv" id="csv" hidden>
+            <button type="button" class="under" id="template"><svg aria-hidden="true"><use href="#download"/></svg><span data-i="template">CSV template</span></button>
+            <button type="button" class="solid" id="choose"><svg aria-hidden="true"><use href="#upload"/></svg><span data-i="choose">Choose CSV</span></button>
+          </div>
+        </div>
+        <p id="batch-error" role="alert" class="error" hidden></p>
+        <div id="picker" hidden>
+          <label for="sku" data-i="pick">Product</label>
+          <select id="sku"></select>
+          <button type="button" id="next-sku" hidden><span data-i="nextSKU">Next issue</span><svg aria-hidden="true"><use href="#next"/></svg></button>
+          <span id="totals" role="status"></span>
+        </div>
+      </section>
+      <div id="sheet">
+        <div class="pair">
+          <section class="side">
+            <div class="label"><label for="reference"><svg aria-hidden="true"><use href="#book"/></svg><span data-i="reference">Source specs</span></label><span id="source-meta"></span></div>
+            <div class="entry">
+              <div class="mirror" id="reference-ink" aria-hidden="true"></div>
+              <textarea id="reference" cols="30" rows="4" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" aria-describedby="reference-error"></textarea>
+            </div>
+            <p id="reference-error" class="error" hidden></p>
+          </section>
+          <section class="side">
+            <div class="label"><label for="draft"><svg aria-hidden="true"><use href="#edit"/></svg><span data-i="draft">Draft copy</span></label><span id="draft-meta"></span></div>
+            <div class="entry">
+              <div class="mirror" id="draft-ink" aria-hidden="true"></div>
+              <textarea id="draft" cols="30" rows="4" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" aria-describedby="draft-error"></textarea>
+            </div>
+            <p id="draft-error" class="error" hidden></p>
+          </section>
+        </div>
+        <div class="controls">
+          <div class="demo-actions">
+            <button type="button" id="revision" class="under"><svg aria-hidden="true"><use href="#reset"/></svg><span data-i="revision">Try corrected draft</span></button>
+            <button type="button" id="revert" class="under" hidden><svg aria-hidden="true"><use href="#reset"/></svg><span data-i="revert">Revert this row</span></button>
+            <span id="local-hint" data-i="lengthHint" hidden>12,000 characters per field</span>
+          </div>
+          <button type="button" class="solid" id="check"><svg aria-hidden="true"><use href="#tick"/></svg><span data-i="check">Check copy</span></button>
+        </div>
+      </div>
+      <section id="report" aria-labelledby="result-title" data-status="stale">
+        <div class="report-line">
+          <h2 id="result-title" aria-live="polite" aria-atomic="true"></h2>
+          <div class="actions" id="exports" hidden>
+            <button type="button" id="share" class="under"><svg aria-hidden="true"><use href="#copy"/></svg><span data-i="share">Share summary</span></button>
+            <button type="button" id="private"><svg aria-hidden="true"><use href="#download"/></svg><span data-i="private">Private report</span></button>
+          </div>
+        </div>
+        <p role="alert" id="result-error" class="error" hidden></p>
+        <p id="state-note"></p>
+        <div id="finding" hidden>
+          <div class="finder">
+            <span id="severity"></span>
+            <div id="navigation">
+              <button type="button" id="prev-finding" data-label="prev"><svg aria-hidden="true"><use href="#next"/></svg></button>
+              <span id="position"></span>
+              <button type="button" id="next-finding" data-label="next"><svg aria-hidden="true"><use href="#next"/></svg></button>
+            </div>
+          </div>
+          <div class="observation">
+            <div id="focus-note" aria-live="polite">
+              <h3 id="message"></h3>
+              <p id="advice"></p>
+            </div>
+            <div class="actions">
+              <button type="button" id="locate" class="under"><svg aria-hidden="true"><use href="#edit"/></svg><span data-i="locate">Edit passage</span></button>
+            </div>
+          </div>
+          <details id="quotes">
+            <summary data-i="quotes">Compare excerpts</summary>
+            <div class="quotes">
+              <div><h4 data-i="reference">Source specs</h4><blockquote id="source-quote" dir="auto"></blockquote></div>
+              <div><h4 data-i="draft">Draft copy</h4><blockquote id="draft-quote" dir="auto"></blockquote></div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p data-i="limits">Rules can miss context. Check the full source before publishing.</p>
+    <a id="lab" href="https://lslabs.tw/en/" target="_blank" rel="noopener noreferrer">
+      <span data-i="research">Research by LS-Labs</span><svg aria-hidden="true"><use href="#external"/></svg>
+    </a>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-heading">
+    <div class="dialog-head">
+      <h2 id="dialog-heading"></h2>
+      <button type="button" id="close" data-label="close" autofocus><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <section id="method" hidden>
+      <h3 data-i="howTitle">Start with the source</h3>
+      <p data-i="howText"></p>
+      <h3 data-i="findingsTitle">Interpret the results</h3>
+      <p data-i="findingsText"></p>
+      <h3 data-i="privacyTitle">Keep control of your copy</h3>
+      <p data-i="privacyText"></p>
+    </section>
+    <section id="summary" hidden>
+      <label for="safe-text" data-i="summaryHint"></label>
+      <textarea id="safe-text" readonly spellcheck="false" autocomplete="off" rows="8"></textarea>
+      <div class="actions">
+        <button type="button" id="save-summary"><svg aria-hidden="true"><use href="#download"/></svg><span data-i="saveSummary">Save Markdown</span></button>
+        <button type="button" class="solid" id="copy-text"><svg aria-hidden="true"><use href="#copy"/></svg><span data-i="copy">Copy summary</span></button>
+      </div>
+      <p id="copied" role="status"></p>
+    </section>
+    <section id="details" hidden>
+      <p data-i="privateInfo"></p>
+      <p id="csv-note" hidden></p>
+      <div class="actions">
+        <button type="button" id="save-csv" hidden><svg aria-hidden="true"><use href="#download"/></svg><span data-i="saveCSV">Save edited CSV</span></button>
+        <button type="button" class="solid" id="save-report"><svg aria-hidden="true"><use href="#download"/></svg><span data-i="saveDetails">Download private JSON</span></button>
+      </div>
+    </section>
+    <section id="confirm" hidden>
+      <p data-i="replaceInfo"></p>
+      <div class="actions">
+        <button type="button" id="cancel" data-i="cancel">Cancel</button>
+        <button type="button" class="solid" id="replace" data-i="replace">Replace batch</button>
+      </div>
+    </section>
+  </dialog>
+</body>
+</html>

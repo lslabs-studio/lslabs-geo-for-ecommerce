@@ -1,0 +1,61 @@
+{
+  "own": {
+    "sku": "L1",
+    "source": "Example desk lamp, owner's sheet",
+    "date": "2026-12-09",
+    "lines": [
+      "Battery is not included. Use a USB-C cable.",
+      "Up to 8 hours on low brightness.",
+      "Up to 3 hours on high brightness."
+    ]
+  },
+  "rival": {
+    "sku": "B2",
+    "source": "Example rival listing",
+    "date": "2026-12-10",
+    "lines": [
+      "Battery included in the box.",
+      "Lamp weighs 450 g.",
+      "Runs 5 hours on low brightness."
+    ]
+  },
+  "questions": [
+    {
+      "ask": "Do I need to buy a battery?",
+      "own": [
+        "Battery is not included. Use a USB-C cable."
+      ],
+      "rival": [
+        "Battery included in the box."
+      ]
+    },
+    {
+      "ask": "How heavy is it?",
+      "own": [],
+      "rival": [
+        "Lamp weighs 450 g."
+      ]
+    },
+    {
+      "ask": "How long on low?",
+      "own": [
+        "Up to 8 hours on low brightness."
+      ],
+      "rival": [
+        "Runs 5 hours on low brightness."
+      ]
+    },
+    {
+      "ask": "How long on high?",
+      "own": [
+        "Up to 3 hours on high brightness."
+      ],
+      "rival": []
+    },
+    {
+      "ask": "Does it work in the rain?",
+      "own": [],
+      "rival": []
+    }
+  ]
+}

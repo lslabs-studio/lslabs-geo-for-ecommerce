@@ -1,0 +1,4 @@
+interface:
+  display_name: "GEO for Ecommerce"
+  short_description: "從買家提問找出電商商品頁的資訊缺口，核對規格並改寫介紹和 FAQ"
+  default_prompt: "用 $lslabs-geo-for-ecommerce 檢查我的商品頁，與同類商品比較，交付有來源的新文案。"

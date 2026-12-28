@@ -1,0 +1,205 @@
+{
+ "schema": "gpk.ledger/1",
+ "product": {
+  "name": "示範牌 X1 耳機",
+  "brand": "示範牌",
+  "model": "X1"
+ },
+ "scope": {
+  "note": "續航",
+  "block_ids": [
+   "b0003",
+   "b0004",
+   "b0005",
+   "b0006",
+   "b0007",
+   "b0010",
+   "b0011"
+  ]
+ },
+ "facts": [
+  {
+   "id": "f01",
+   "subject": "耳機",
+   "attribute": "單次播放",
+   "value": "8",
+   "unit": "小時",
+   "qualifier": "最長",
+   "group": "play",
+   "source": {
+    "block_id": "b0003",
+    "quote": "單次最長 8 小時"
+   },
+   "conditions": [
+    {
+     "id": "c1",
+     "kind": "mode",
+     "text": "開啟降噪",
+     "critical": true,
+     "aliases": [
+      "降噪開啟"
+     ],
+     "block_id": "b0010",
+     "quote": "開啟降噪時最長 8 小時"
+    },
+    {
+     "id": "c2",
+     "kind": "test",
+     "text": "音量 50%",
+     "critical": false,
+     "aliases": [],
+     "block_id": "b0010",
+     "quote": "音量 50%"
+    }
+   ],
+   "status": "supported",
+   "note": ""
+  },
+  {
+   "id": "f02",
+   "subject": "耳機",
+   "attribute": "單次播放",
+   "value": "10",
+   "unit": "小時",
+   "qualifier": "最長",
+   "group": "play",
+   "source": {
+    "block_id": "b0003",
+    "quote": "8 小時或 10 小時"
+   },
+   "conditions": [
+    {
+     "id": "c1",
+     "kind": "mode",
+     "text": "關閉降噪",
+     "critical": true,
+     "aliases": [
+      "降噪關閉"
+     ],
+     "block_id": "b0010",
+     "quote": "關閉降噪時最長 10 小時"
+    },
+    {
+     "id": "c2",
+     "kind": "test",
+     "text": "音量 50%",
+     "critical": false,
+     "aliases": [],
+     "block_id": "b0010",
+     "quote": "音量 50%"
+    }
+   ],
+   "status": "supported",
+   "note": ""
+  },
+  {
+   "id": "f03",
+   "subject": "耳機",
+   "attribute": "快充",
+   "value": "2",
+   "unit": "小時",
+   "qualifier": "",
+   "group": "",
+   "source": {
+    "block_id": "b0004",
+    "quote": "充電 10 分鐘，可聽 2 小時"
+   },
+   "conditions": [
+    {
+     "id": "c1",
+     "kind": "threshold",
+     "text": "充電 10 分鐘",
+     "critical": true,
+     "aliases": [],
+     "block_id": "b0004",
+     "quote": "充電 10 分鐘"
+    },
+    {
+     "id": "c2",
+     "kind": "accessory",
+     "text": "20W 充電器",
+     "critical": true,
+     "aliases": [
+      "20 瓦充電器"
+     ],
+     "block_id": "b0011",
+     "quote": "使用示範牌 20W 充電器"
+    }
+   ],
+   "status": "supported",
+   "note": ""
+  },
+  {
+   "id": "f04",
+   "subject": "耳機",
+   "attribute": "防潑水",
+   "value": "",
+   "unit": "",
+   "qualifier": "",
+   "group": "",
+   "source": {
+    "block_id": "b0005",
+    "quote": "IPX4 防潑水"
+   },
+   "conditions": [],
+   "status": "supported",
+   "note": ""
+  },
+  {
+   "id": "f05",
+   "subject": "單耳",
+   "attribute": "重量",
+   "value": "5.2",
+   "unit": "g",
+   "qualifier": "",
+   "group": "",
+   "source": {
+    "block_id": "b0006",
+    "quote": "5.2 g（單耳）"
+   },
+   "conditions": [
+    {
+     "id": "c1",
+     "kind": "scope",
+     "text": "單耳",
+     "critical": true,
+     "aliases": [],
+     "block_id": "b0006",
+     "quote": "單耳"
+    }
+   ],
+   "status": "supported",
+   "note": ""
+  },
+  {
+   "id": "f06",
+   "subject": "耳機",
+   "attribute": "保固",
+   "value": "1",
+   "unit": "年",
+   "qualifier": "",
+   "group": "",
+   "source": {
+    "block_id": "b0007",
+    "quote": "保固 1 年"
+   },
+   "conditions": [],
+   "status": "supported",
+   "note": ""
+  }
+ ],
+ "ignored_numbers": [
+  {
+   "block_id": "b0007",
+   "text": "第 3 頁",
+   "reason": "頁碼"
+  }
+ ],
+ "gaps": [
+  {
+   "kind": "unresolved_footnote",
+   "text": "保固的註腳 9 找不到內容",
+   "block_id": "b0007"
+  }
+ ]
+}

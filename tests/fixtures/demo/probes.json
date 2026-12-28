@@ -1,0 +1,75 @@
+{
+ "schema": "gpk.probes/1",
+ "probes": [
+  {
+   "id": "q01a",
+   "pair": "q01",
+   "question": "關閉降噪時，單次能播放 10 小時嗎？",
+   "gold": "yes",
+   "needs": {
+    "fact": "f02",
+    "conditions": [
+     "c1"
+    ]
+   },
+   "kind": "mode",
+   "why": ""
+  },
+  {
+   "id": "q01b",
+   "pair": "q01",
+   "question": "開啟降噪時，單次能播放 10 小時嗎？",
+   "gold": "no",
+   "needs": {
+    "fact": "f02",
+    "conditions": [
+     "c1"
+    ]
+   },
+   "kind": "mode",
+   "why": ""
+  },
+  {
+   "id": "q02a",
+   "pair": "q02",
+   "question": "用 20W 充電器充電 10 分鐘，可以聽 2 小時嗎？",
+   "gold": "yes",
+   "needs": {
+    "fact": "f03",
+    "conditions": [
+     "c1",
+     "c2"
+    ]
+   },
+   "kind": "threshold",
+   "why": ""
+  },
+  {
+   "id": "q02b",
+   "pair": "q02",
+   "question": "用 5W 充電器充電 10 分鐘，可以聽 2 小時嗎？",
+   "gold": "no",
+   "needs": {
+    "fact": "f03",
+    "conditions": [
+     "c1",
+     "c2"
+    ]
+   },
+   "kind": "threshold",
+   "why": ""
+  },
+  {
+   "id": "q03",
+   "pair": null,
+   "question": "可以直接下水游泳嗎？",
+   "gold": "no",
+   "needs": {
+    "fact": null,
+    "conditions": []
+   },
+   "kind": "missing",
+   "why": ""
+  }
+ ]
+}

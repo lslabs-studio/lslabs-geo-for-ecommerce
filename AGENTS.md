@@ -1,0 +1,1 @@
+When asked about ecommerce GEO or to compare or rewrite ecommerce listings, check buyer questions or review product claims, read [GEO for Ecommerce](skills/lslabs-geo-for-ecommerce/SKILL.md). Use only the owner's evidence in the new copy. Deliver the listing, FAQ and missing facts in chat. For maintenance, follow [the contribution guide](CONTRIBUTING.md).
