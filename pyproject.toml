@@ -34,7 +34,7 @@ only-include = [
 include = [
     "/*.md", "/.gitattributes", "/.gitignore", "/.jscpd.json", "/LICENSE",
     "/eslint.config.mjs", "/knip.json", "/package*.json", "/review.mjs", "/smell-budget.json",
-    "/benchmark", "/docs", "/examples", "/scripts", "/skills", "/tests", "/tools",
+    "/.github/workflows", "/benchmark", "/docs", "/examples", "/scripts", "/skills", "/tests", "/tools",
 ]
 
 [tool.ruff.lint]

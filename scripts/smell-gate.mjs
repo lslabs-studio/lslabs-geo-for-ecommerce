@@ -2,6 +2,7 @@
 // 開源版同時支援 Git 工作樹與不含 Git 中繼資料的原始碼 ZIP。
 //
 //   node scripts/smell-gate.mjs                 比對現況與 smell-budget.json
+//   node scripts/smell-gate.mjs --jscpd         通過後接著執行完整的重複程式碼檢查
 //   node scripts/smell-gate.mjs --base <ref>    另外確認預算沒有比 <ref> 寬鬆（CI 用 origin/<預設分支>）
 //   node scripts/smell-gate.mjs --write         現況比預算少時，把預算下修到現況
 import { execFileSync } from 'node:child_process';
@@ -262,5 +263,13 @@ if (args.includes('--write')) {
 if (failures.length) {
   console.error(`壞味道守門沒過：\n${failures.map((line) => `  - ${line}`).join('\n')}`);
   process.exit(1);
+}
+if (args.includes('--jscpd')) {
+  // Without a Git root, jscpd also scans installed dependencies. Pass every archive file explicitly.
+  const { runJscpd } = await import('jscpd');
+  const paths = lstatSync('.git', { throwIfNoEntry: false }) ? ['.'] : ['--', ...archiveFiles('.')];
+  const { error, status } = runJscpd(paths, { stdio: 'inherit' });
+  if (error) throw error;
+  if (status !== 0) process.exit(status ?? 1);
 }
 console.log('壞味道守門：通過。');
