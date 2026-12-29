@@ -299,6 +299,26 @@ class ReaderRuns(RunCase):
         cell = summary["scores"]["bound"]["whole"]
         self.assertEqual((cell["yes_correct"]["num"], cell["no_correct"]["num"], cell["pairs_correct"]["num"]), (0, 3, 0))
 
+    def test_stale_receipts_do_not_score_or_trigger_fresh_calls(self):
+        self.reader("--limit", "1")
+        receipt = next((self.run_dir / "receipts").glob("*/*.json")).relative_to(self.run_dir)
+        valid = self.read(receipt)
+        for field, wrong in (("prompt_sha256", "wrong"), ("prompt", "other"), ("reader", "codex"),
+                             ("requested_model", "other"), ("model", "other"), ("effort", "other"),
+                             ("problem", "transport"), ("reply", None)):
+            with self.subTest(field=field):
+                self.write(receipt, {**valid, field: wrong})
+                with mock.patch("gpk.readers.Reader.preflight", side_effect=AssertionError("No fresh calls")):
+                    error = self.gpk("verify", "--drafts", "direct,bound", "--reader", "claude",
+                                     "--model", "demo-model", expect=2)
+                self.assertIn("收據", error)
+
+    def test_a_truncated_quantity_is_not_a_verbatim_quote(self):
+        row = {"passage": "Weight 1.5 kg.", "fact": "f1", "gold": "yes"}
+        receipt = {"model": "example", "reply": '{"verdict":"yes","quote":"5 kg"}'}
+        result = verify.score(row, receipt, None, mock.Mock(facts={}))
+        self.assertFalse(result["quote_verbatim"])
+
     def test_overage_stops_batch(self):
         prompts, summary = self.reader(rate={"status": "allowed", "isUsingOverage": True}, expect=1)
         self.assertEqual(len(prompts), 1)

@@ -9,7 +9,7 @@ from helpers import RunCase
 from gpk import baseline
 from test_verify import stream
 
-MODEL = baseline.DEFAULT_MODEL
+MODEL = "demo-model"
 
 
 class Prompt(unittest.TestCase):
@@ -44,7 +44,8 @@ class Command(RunCase):
             return stream(**kw) if out is None else out, "", code
         with mock.patch("gpk.readers.find_cli", return_value="claude"), mock.patch("gpk.readers.claude_preflight"), \
                 mock.patch("gpk.readers._run", side_effect=fake):
-            return self.gpk("baseline", "--reader", "claude", *extra, expect=expect)
+            model = () if "--model" in extra else ("--model", MODEL)
+            return self.gpk("baseline", "--reader", "claude", *model, *extra, expect=expect)
 
     def receipts(self):
         return sorted((self.run_dir / "receipts/baseline").glob("*.json"))
@@ -53,6 +54,23 @@ class Command(RunCase):
         with mock.patch("gpk.baseline.Reader") as create:
             self.assertIn("--reader", self.gpk("baseline", expect=2))
         create.assert_not_called()
+
+    def test_baseline_needs_an_explicit_model(self):
+        with mock.patch("gpk.baseline.Reader", side_effect=AssertionError("No model was selected")):
+            for reader in ("claude", "codex"):
+                self.assertIn("--model", self.gpk("baseline", "--reader", reader, expect=2))
+                self.assertIn("--model", self.gpk("baseline", "--reader", reader, "--model", " ", expect=2))
+
+    def test_requested_model_is_never_displayed_as_observed(self):
+        output = ('{"type":"item.completed","item":{"type":"agent_message","text":"Example"}}\n'
+                  '{"type":"turn.completed","usage":{}}')
+        with mock.patch("gpk.readers.find_cli", return_value="codex"), mock.patch("gpk.readers.codex_preflight"), \
+                mock.patch("gpk.readers._run", return_value=(output, "", 0)):
+            result = self.gpk("baseline", "--reader", "codex", "--model", "requested")
+        self.assertIn("未回報", result)
+        receipt = self.read(self.receipts()[0].relative_to(self.run_dir))
+        self.assertEqual(receipt["requested_model"], "requested")
+        self.assertIsNone(receipt["model"])
 
     def test_alias_records_the_resolved_model(self):
         self.ask("--model", "sonnet", model="demo-actual-model")
@@ -85,13 +103,13 @@ class Command(RunCase):
 
     def test_missing_cli_and_login(self):
         with mock.patch("gpk.readers.shutil.which", return_value=None):
-            self.assertIn("找不到 claude CLI", self.gpk("baseline", "--reader", "claude", expect=3))
+            self.assertIn("找不到 claude CLI", self.gpk("baseline", "--reader", "claude", "--model", MODEL, expect=3))
         with mock.patch("gpk.readers.find_cli", return_value="claude"), \
                 mock.patch("gpk.readers._run", return_value=('{"loggedIn": false}', "", 0)):
-            self.assertIn("訂閱帳號登入", self.gpk("baseline", "--reader", "claude", expect=3))
+            self.assertIn("訂閱帳號登入", self.gpk("baseline", "--reader", "claude", "--model", MODEL, expect=3))
 
     def test_original_is_protected(self):
-        self.gpk("baseline", "--reader", "claude", "--name", "original", "--force", expect=2)
+        self.gpk("baseline", "--reader", "claude", "--model", MODEL, "--name", "original", "--force", expect=2)
 
 
 if __name__ == "__main__":

@@ -228,6 +228,12 @@ class Reader:
     def preflight(self):
         (claude_preflight if self.name == "claude" else codex_preflight)(self.cli)
 
+    def accepts_model(self, actual):
+        if actual is None:
+            return self.name == "codex"  # Some Codex replies omit the resolved model.
+        alias = self.name == "claude" and self.model in _ALIASES
+        return isinstance(actual, str) and bool(actual.strip()) and (alias or actual == self.model)
+
     def ask(self, prompt):
         started = now()
         if self.name == "claude":

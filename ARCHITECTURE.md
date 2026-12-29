@@ -39,7 +39,7 @@ lslabs-geo-for-ecommerce/
 
 ## 證據範圍
 
-[簡式比較](skills/lslabs-geo-for-ecommerce/comparison.md)接受具名摘錄，或經檔案雜湊確認、判定為 `ok` 的快照。快照只採 `main`、`unknown` 區塊，重複全文時必須指明 `block_id`。擷取到的 Product、ProductGroup 的 SKU 必須和指定型號一致，報價欄位只列出供人工核對。`supported` 表示成功連回原文，相關性與真假留給編輯判讀。
+[簡式比較](skills/lslabs-geo-for-ecommerce/comparison.md)接受具名摘錄，或經檔案雜湊確認、判定為 `ok` 的快照。快照只採 `main`、`unknown` 區塊，重複全文時必須指明 `block_id`。擷取到的 Product、ProductGroup、內嵌 hasVariant 與直接 offers 的 SKU 必須和指定型號一致，報價欄位只列出供人工核對。`supported` 表示成功連回原文，相關性與真假留給編輯判讀。
 
 帳本的自動選取同樣以 `main`、`unknown` 為限，也可明確指定其他區塊。`ledger check` 拒絕超出 `scope.block_ids` 的引文。空白稿件不參與比對或驗證。
 
@@ -182,14 +182,14 @@ gpk ledger init --run DIR [--add | --add-notes | --as-notes | --as-main | --remo
 gpk ledger check --run DIR
 gpk diagnose --run DIR
 gpk probes check --run DIR
-gpk baseline --run DIR --reader claude|codex [--model M] [--effort E] [--name direct] [--limit N] [--force]
+gpk baseline --run DIR --reader claude|codex --model M [--effort E] [--name direct] [--limit N] [--force]
 gpk lint --run DIR --draft NAME [--strict] [--limit N] [--explain] [--with-notes]
 gpk verify --run DIR --drafts original,direct,kit [--reader none|claude|codex] [--model M] [--effort E]
            [--views "whole,sentence,fixed80,bm25_1"] [--bm25-chunk paragraph] [--limit N] [--workers N] [--allow-warning]
 gpk report --run DIR --final kit [--baseline direct]
 ```
 
-`baseline` 必須明確指定判讀端，`--reader codex` 還需 `--model M`。工具透過命令列要求獨立對話，只給原稿主文、註腳與一句固定的一般改稿要求，把回覆存成對照稿並留收據，代表使用者直接請 AI 改的結果。`lint --strict` 在下列任一情況不通過，並逐條寫進 `strict_failures`：未溯源數字、條件錯配、已保留事實的關鍵條件遺失、關鍵條件與數值不在同一句、限定詞遺失、超過 `--limit`。沒被認出的事實列在 `unrecognized_facts`，其中無數值的事實要靠 `maps` 指認才會被檢查。
+`baseline` 必須明確指定判讀端與帳戶可用的模型。`requested_model` 保留使用者輸入的型號或別名，`model` 只記命令列回報的執行型號。工具透過命令列要求獨立對話，只給原稿主文、註腳與一句固定的一般改稿要求，把回覆存成對照稿並留收據，代表使用者直接請 AI 改的結果。`lint --strict` 在下列任一情況不通過，並逐條寫進 `strict_failures`：未溯源數字、條件錯配、已保留事實的關鍵條件遺失、關鍵條件與數值不在同一句、限定詞遺失、超過 `--limit`。沒被認出的事實列在 `unrecognized_facts`，其中無數值的事實要靠 `maps` 指認才會被檢查。
 
 狀態碼：0 成功，1 檢查未通過（輸出逐項原因），2 輸入或用法錯誤，3 抓取失敗、頁面不適用，或模型命令列不可用。所有命令加 `--json` 時在標準輸出印單一 JSON。Windows 主控台預設不是 UTF-8，入口必須自行把標準輸出設為 UTF-8。
 

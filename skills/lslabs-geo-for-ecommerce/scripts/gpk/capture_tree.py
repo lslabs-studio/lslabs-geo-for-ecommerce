@@ -235,7 +235,8 @@ def _zone_of(node: _Node, current: str, total: int) -> str:
         return current
     role = node.attrs.get("role", "").lower()
     if node.tag in ("main", "article") or role == "main":
-        return current if _in_modal(node) else "main"
+        zone = current if _in_modal(node) else "main"
+        return _named_zone(node, zone, _names(node), _is_content(node)) if node.tag == "article" else zone
     if _contains(node, "h1"):
         return current
     content = _is_content(node)
@@ -249,14 +250,13 @@ def _zone_of(node: _Node, current: str, total: int) -> str:
 
 
 def _role_zone(node, role, content, current):
-    if (node.tag == "nav" or role == "navigation") and not content:
+    if (node.tag == "nav" or role == "navigation") and not (content and _has_data_table(node)):
         return "nav"
     if role in ("menu", "menubar") and _mostly_links(node, 0.5):
         return "nav"
     if (node.tag == "header" or role == "banner") and current != "main" and _mostly_links(node, 0.5):
         return "nav"
-    if (node.tag == "footer" or role == "contentinfo") and current != "main" \
-            and not (content and _has_data_table(node)):
+    if (node.tag == "footer" or role == "contentinfo") and not (content and _has_data_table(node)):
         return "footer"
     if node.tag in ("ul", "ol") and current != "main" and _mostly_links(node, 0.9) \
             and _count(node, "a") >= 5 and not _contains(node, "img") and not _link_lists_number(node):
@@ -293,7 +293,8 @@ def _named_zone(node, current, names, content):
 
 
 def _is_related(node, table, named):
-    return not table and named and (node.tag == "aside" or _contains(node, "a") or _PRICE.search(_spaced(node)))
+    return not table and named and (node.tag in ("aside", "article") or _contains(node, "a")
+                                    or _PRICE.search(_spaced(node)))
 
 
 def _assign_zones(root: _Node) -> None:

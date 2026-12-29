@@ -200,6 +200,32 @@ class SnapshotEvidence(RunCase):
         self.brief([{"text": duplicate, "block_id": "b0007"}])
         self.assertIn("full line", self.run_compare("brief.json", expect=2))
 
+    def test_inconsistent_inline_variant_and_offer_skus_block_copy(self):
+        page = fixture("snapshot.json")
+        for product in [
+            {"@type": "ProductGroup", "hasVariant": [{"@type": "Product", "sku": "L2"}]},
+            {"@type": "Product", "offers": {"@type": "Offer", "sku": "L2"}},
+            {"@type": "Product", "sku": "L1", "offers": [{"sku": "L1"}, {"sku": "L2"}]},
+        ]:
+            with self.subTest(product=product):
+                self.write("snapshot.json", {**page, "jsonld": [product]})
+                self.brief([page["blocks"][0]["text"]], sku="L1")
+                self.assertIn("SKU", self.run_compare("brief.json", expect=2))
+
+    def test_new_or_changed_units_are_flagged_in_the_draft(self):
+        for source, draft in [
+            ("5 mW", "5 MW"), ("100 Mbps", "100 MBps"), ("10 Mb/s", "10 MB/s"), ("8 Gb", "8 GB"),
+            ("5 kg", "1,5 kg"), ("1 kg", "450-g lamp"), ("2 W", "25-W lamp"),
+            ("1 pound", "2 pounds"), ("USD 100", "USD 999"),
+        ]:
+            with self.subTest(draft=draft):
+                self.write("brief.json", {
+                    "own": {"source": "Supplier", "date": "2026-12-01", "sku": "L1", "lines": [source]},
+                    "questions": [{"ask": "What specification?", "own": [source]}, {"ask": "What color?"}],
+                })
+                self.write("draft.md", draft)
+                self.run_compare("brief.json", "--draft", "draft.md", expect=1)
+
     def test_malformed_or_empty_evidence_does_not_generate_a_report(self):
         for blocks in ([], ["bad"], [{"id": "a", "zone": "nav", "text": "Hello"}]):
             with self.subTest(blocks=blocks):

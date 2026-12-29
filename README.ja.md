@@ -18,9 +18,9 @@ python skills/lslabs-geo-for-ecommerce/scripts/compare.py --example --out trial
 
 - `trial/matrix.json` で各行の出典を確認します。`supported` は原文に同じ行があることを示します。その行が質問に答えているかは別途判断してください。
 - `trial/source-copy.txt` にある自社資料の抜粋を使って原稿を書き、重量は仕入先に問い合わせます。`trial/share.md` には件数の集計だけが入ります。
-- 原稿 `product.md` に「450 g」と書き、上の `--out trial` を `--draft product.md` に変えて再実行します。終了コード 1 は確認が必要な数値を示します。強と弱を取り違えると、別途[条件の確認](EXAMPLES.md)が必要です。
+- 原稿 `product.md` に「450 g」と書き、上の `--out trial` を `--draft product.md` に変えて再実行します。終了コード 1 は確認が必要な数値を示します。強と弱を取り違えても、この比較と一括チェックの両方で見落とすことがあります。原文と 1 行ずつ照合するか、[台帳](EXAMPLES.md#check-a-bound-draft)に条件を記録してください。
 
-繰り返し使う場合は、仮想環境で `python -m pip install .` を実行してください。インストール後はどのディレクトリからでも `gpk-compare --example` と `gpk --help` を実行できます。パッケージはこの 2 つのコマンドを提供します。エージェントにはリポジトリ内の [Skill フォルダ](skills/lslabs-geo-for-ecommerce/SKILL.md)を渡します。
+繰り返し使う場合は、仮想環境で `python -m pip install .` を実行してください。インストール後はどのディレクトリからでも `gpk-compare --example` と `gpk --help` を実行できます。比較コマンドの表示は英語です。詳細な `gpk` コマンドの表示と、任意で使う書き換え指示は繁体字中国語です。エージェントにはリポジトリ内の [Skill フォルダ](skills/lslabs-geo-for-ecommerce/SKILL.md)を渡します。
 
 ## 用途別の入口
 

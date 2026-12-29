@@ -20,7 +20,7 @@ python -m build
 python -m pip install --no-index --find-links=dist --pre lslabs-geo-for-ecommerce
 ```
 
-From a different directory, run `gpk --version` and `gpk-compare --example`. No Node installation, live product page, model or account is needed. Keep the [study notes](benchmark/README.md) separate from current test results.
+From a different directory, run `gpk --version` and `gpk-compare --example`. For active development use `python -m pip install -e .` at the repository root and repeat those two commands outside the checkout. No Node installation, live product page, model or account is needed. Keep the [study notes](benchmark/README.md) separate from current test results.
 
 ## Optional catalog viewer and CSV checks
 

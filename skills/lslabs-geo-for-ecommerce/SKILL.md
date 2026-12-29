@@ -79,10 +79,10 @@ gpk probes check --run <資料夾>
 可選做對照稿 `drafts/direct.md`，代表使用者直接請 AI 改的結果：
 
 ```
-gpk baseline --reader claude --run <資料夾>
+gpk baseline --reader claude --model sonnet --run <資料夾>
 ```
 
-只有使用者要求模型對照並同意額度後才執行。一般任務跳過，明說沒有獨立對照稿。只靠原稿和 kit 也能交付。
+只有使用者要求模型對照並同意額度後才執行。對照稿固定要求台灣繁體中文。`sonnet` 是可能變動的別名，若要固定實驗請指定完整版本。收據的 `model` 為空時，不可把指定名稱當成實際型號。一般任務跳過，明說沒有獨立對照稿。只靠原稿和 kit 也能交付。
 
 把每一處修改記在 `drafts/kit.changes.json`，格式見 [references/formats.md](references/formats.md)。
 

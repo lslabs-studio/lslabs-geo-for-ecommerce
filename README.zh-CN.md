@@ -18,9 +18,9 @@ python skills/lslabs-geo-for-ecommerce/scripts/compare.py --example --out trial
 
 - 在 `trial/matrix.json` 核对每条来源。`supported` 表示原文确有这一整行，能否回答问题仍需判断。
 - 用 `trial/source-copy.txt` 中的自家摘录写稿，再问供应商这款灯的重量。`trial/share.md` 只列统计，不含原文。
-- 在新文案 `product.md` 写入“450 g”，把示例里的 `--out trial` 换成 `--draft product.md` 重跑，退出码 1 表示这个数值需要核实。若把两种亮度写反，还要做[条件检查](EXAMPLES.md)。
+- 在新文案 `product.md` 写入“450 g”，把示例里的 `--out trial` 换成 `--draft product.md` 重跑，退出码 1 表示这个数值需要核实。若把两种亮度写反，简式比较和批量工具都可能漏掉。请逐句核对来源，或把亮度写入[事实台账](EXAMPLES.md#check-a-bound-draft)。
 
-需要经常使用时，在虚拟环境执行 `python -m pip install .`。安装后在任意目录执行 `gpk-compare --example` 或 `gpk --help`。安装包提供两个命令。与智能体配合时，请使用源码中的 [Skill 目录](skills/lslabs-geo-for-ecommerce/SKILL.md)。
+需要经常使用时，在虚拟环境执行 `python -m pip install .`。安装后在任意目录执行 `gpk-compare --example` 或 `gpk --help`。简式比较使用英文，进阶 `gpk` 命令和可选的模型改写提示使用繁体中文。与智能体配合时，请使用源码中的 [Skill 目录](skills/lslabs-geo-for-ecommerce/SKILL.md)。
 
 ## 怎么选
 

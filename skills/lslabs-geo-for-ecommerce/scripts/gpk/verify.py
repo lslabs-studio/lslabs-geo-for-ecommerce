@@ -207,7 +207,19 @@ class Batch:
         return self.folder / f"{key}.json"
 
     def saved(self, key):
-        return common.read_json(self.path(key), optional=True)
+        path = self.path(key)
+        if not common.io_path(path).exists():
+            return None
+        receipt = common.read_json(path)
+        expected = {"schema": "gpk.receipt/1", "prompt_sha256": key, "reader": self.reader.name,
+                    "requested_model": self.reader.model, "effort": self.reader.effort, "problem": None}
+        if not (isinstance(receipt, dict)
+                and all(k in receipt and receipt[k] == value for k, value in expected.items())
+                and isinstance(receipt.get("prompt"), str) and common.sha_text(receipt["prompt"]) == key
+                and "model" in receipt and self.reader.accepts_model(receipt["model"])
+                and isinstance(receipt.get("reply"), str)):
+            raise GpkError(f"判讀收據與這次要求不符或內容不完整：{path}。請先核對，未自動重跑")
+        return receipt
 
     def run(self, prompts):
         """prompts：{sha: 提示}。"""
@@ -396,7 +408,7 @@ def _lines(summary):
     reader = summary["reader"]
     if not reader:
         return lines + ["判讀模型：未執行"]
-    lines.append(f"判讀模型 {reader['reader']}／{reader['model']}：{reader['jobs']} 個工作、"
+    lines.append(f"指定的判讀模型 {reader['reader']}／{reader['model']}：{reader['jobs']} 個工作、"
                  f"{reader['unique_prompts']} 個不重複提示、本次呼叫 {reader['calls']} 次")
     for name, views in reader["scores"].items():
         for view, item in views.items():

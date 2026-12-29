@@ -38,5 +38,8 @@ jobs:
         working-directory: ${{ runner.temp }}
       - run: gpk-compare --example --out trial
         working-directory: ${{ runner.temp }}
+      - run: python -m pip install --editable .
+      - run: gpk-compare --example --out editable-trial
+        working-directory: ${{ runner.temp }}
       - run: node review.mjs examples/corrected.csv
       - run: node scripts/standalone.mjs ci-viewer.html

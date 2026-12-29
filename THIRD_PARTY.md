@@ -7,8 +7,8 @@
 | 項目 | 用途 | 授權 | 是否必要 |
 |---|---|---|---|
 | [Playwright for Python](https://github.com/microsoft/playwright-python) | `gpk capture --render`，頁面需要瀏覽器渲染時使用 | Apache-2.0 | 選用，沒安裝時其他功能照常 |
-| Claude Code 命令列 | `gpk baseline --reader claude` 與 `gpk verify --reader claude`，可能使用額度 | 依使用者與 Anthropic 的條款 | 選用，未安裝時無法執行模型呼叫 |
-| Codex 命令列 | `gpk baseline --reader codex` 與 `gpk verify --reader codex`，均需自選模型 | 依使用者與 OpenAI 的條款 | 選用，本版未實測 |
+| Claude Code 命令列 | `gpk baseline --reader claude --model M` 與 `gpk verify --reader claude`，可能使用額度 | 依使用者與 Anthropic 的條款 | 選用，未安裝時無法執行模型呼叫 |
+| Codex 命令列 | `gpk baseline --reader codex --model M` 與 `gpk verify --reader codex --model M`，均需自選模型 | 依使用者與 OpenAI 的條款 | 選用，本版未實測 |
 
 專案未附第三方原始碼、商品文案或模型回覆。瀏覽器與 CSV 示範參照 [Sony WF-1000XM5 使用時間表](https://helpguide.sony.net/mdr/2963/v1/en/contents/TP1000781965.html)的 AAC 音樂播放時數，例句與錯稿由本專案撰寫。其餘完整 Skill 練習使用自製的虛構商品。
 

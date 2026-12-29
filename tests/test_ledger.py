@@ -75,6 +75,14 @@ class Invariants(unittest.TestCase):
     def test_quote_is_normalized_before_comparison(self):
         self.assertEqual(errors_after(lambda d: d["facts"][0]["source"].update(quote="單次最長８小時")), [])
 
+    def test_a_partial_number_cannot_be_quoted_as_a_different_measurement(self):
+        for whole, fragment in (("15 W", "5 W"), ("1.5 kg", "5 kg"), ("1,500 g", "500 g"),
+                                ("-20 °C", "20 °C"), ("108 hours", "8 hours"), ("1.5 kg", "1")):
+            with self.subTest(whole=whole, fragment=fragment):
+                self.assertFalse(ledger.locate(f"Spec {whole}.", fragment))
+                self.assertTrue(ledger.locate(f"Spec {whole}.", whole))
+        self.assertTrue(ledger.locate("Footnote¹", "¹"))
+
     def test_condition_quote(self):
         self.bad(lambda d: d["facts"][0]["conditions"][0].update(quote="不存在"), "f01.c1", "quote")
 

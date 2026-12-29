@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import deque
 from datetime import date
 from pathlib import Path
 
@@ -33,21 +34,25 @@ def _fields(item, keys):
     return {k: item[k] for k in keys if type(item.get(k)) in (str, int, float) and str(item[k]).strip()}
 
 
+def _objects(value):
+    return [item for item in (value if isinstance(value, list) else [value]) if isinstance(item, dict)]
+
+
 def _products(nodes):
     """Surface inline metadata for review. Keep it out of the quotable text."""
     result = []
-    for node in nodes:
-        if not isinstance(node, dict) or not _ld_types(node) & {"Product", "ProductGroup"}:
-            continue
+    products = deque(node for node in _objects(nodes) if _ld_types(node) & {"Product", "ProductGroup"})
+    while products:
+        node = products.popleft()
         product = _fields(node, ("sku", "name"))
-        offers = node.get("offers", [])
-        fields = ("price", "priceCurrency", "lowPrice", "highPrice", "availability")
+        fields = ("sku", "price", "priceCurrency", "lowPrice", "highPrice", "availability")
         product["offers"] = [
             values
-            for offer in (offers if isinstance(offers, list) else [offers])
-            if isinstance(offer, dict) and (values := _fields(offer, fields))
+            for offer in _objects(node.get("offers"))
+            if (values := _fields(offer, fields))
         ]
         result.append(product)
+        products.extend(_objects(node.get("hasVariant")))
     return result
 
 
@@ -97,7 +102,12 @@ def source(entry, base):
         record = snapshot(base / entry["snapshot"])
         if entry["sha256"] != record["sha256"]:
             raise ValueError("Snapshot changed. Re-read the source before reusing evidence.")
-        declared = {str(p["sku"]).strip() for p in record["products"] if "sku" in p}
+        declared = {
+            str(item["sku"]).strip()
+            for product in record["products"]
+            for item in (product, *product["offers"])
+            if "sku" in item
+        }
         if declared and declared != {sku}:
             raise ValueError(
                 "JSON-LD SKU is ambiguous or differs from the brief. Verify a single variant or use a dated excerpt."
@@ -264,6 +274,12 @@ GEO for Ecommerce · [LS-Labs](https://lslabs.tw/)
     write_text(folder / "share.md", card)
 
 
+def _example():
+    """The wheel bundles the same brief next to this module."""
+    bundled = Path(__file__).resolve().with_name("comparison.json")
+    return bundled if bundled.is_file() else bundled.parents[2] / "examples/comparison.json"
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -281,11 +297,7 @@ def main():
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
-        path = (
-            Path(__file__).resolve().parents[2] / "examples/comparison.json"
-            if args.example
-            else Path(args.input)
-        )
+        path = _example() if args.example else Path(args.input)
         if args.inspect:
             if args.draft or args.out or args.example:
                 parser.error("Inspect is separate from draft verification")

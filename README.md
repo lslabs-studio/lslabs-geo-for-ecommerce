@@ -18,9 +18,9 @@ The [fictional lamp brief](skills/lslabs-geo-for-ecommerce/examples/comparison.j
 
 - Read `trial/matrix.json` to check each link. “Supported” means a full source line matched. A true statement can still answer the wrong question.
 - Use `trial/source-copy.txt` as material for a draft. Ask the supplier for the weight of this model. The summary in `trial/share.md` omits source text.
-- Save a draft mentioning “450 g” and repeat the command with `--draft product.md` **in place of** `--out trial`. Exit 1 flags that measurement. A swap between high and low still needs a [condition check](EXAMPLES.md).
+- Save a draft mentioning “450 g” and repeat the command with `--draft product.md` **in place of** `--out trial`. Exit 1 flags that measurement. Swapping the brightness labels can pass both this check and the optional catalog rules. Read each line against the source or encode the conditions in the [ledger](EXAMPLES.md#check-a-bound-draft).
 
-For repeated use, install this checkout into a virtual environment with `python -m pip install .`. Then run `gpk-compare --example` or `gpk --help` from any folder. The wheel installs the two commands. To work with an agent, give it the [Skill folder](skills/lslabs-geo-for-ecommerce/SKILL.md) from this repository.
+For repeated use, install this checkout into a virtual environment with `python -m pip install .`. Then run `gpk-compare --example` or `gpk --help` from any folder. The comparison command uses English. The advanced `gpk` workflow uses Traditional Chinese, including its optional model rewrite prompt. To work with an agent, give it the [Skill folder](skills/lslabs-geo-for-ecommerce/SKILL.md) from this repository.
 
 ## Choose the check
 

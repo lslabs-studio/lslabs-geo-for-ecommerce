@@ -306,6 +306,19 @@ class ZoneTests(CaptureCase):
                 zones = self.zones(f"<div><p>前文</p></div>{tag}{rows}</{name}>{FILLER}")
                 self.assertIn(zones["風量 | 400 m³"], ("main", "unknown"))
 
+    def test_nested_articles_and_site_chrome_do_not_inherit_main(self):
+        body = ("<main><article><h1>Lamp L1</h1><p>Up to 8 hours.</p></article>"
+                "<article class='related-products'><a href='/other'>Lamp L2: 450 g.</a></article>"
+                "<article class='customer-review'><p>Mine lasts 9 hours.</p></article>"
+                "<footer>Other offer 750 g.</footer>"
+                "<nav>Other brands: 400 g, 500 g, 600 g.</nav></main>")
+        zones = self.zones(body)
+        self.assertEqual(zones["Up to 8 hours."], "main")
+        for line, zone in (("Lamp L2: 450 g.", "related"), ("Mine lasts 9 hours.", "review"),
+                           ("Other offer 750 g.", "footer"), ("Other brands: 400 g, 500 g, 600 g.", "nav")):
+            with self.subTest(line=line):
+                self.assertEqual(zones[line], zone)
+
     def test_tab_content_is_not_nav(self):
         body = ("<main><h1>範例</h1>" + FILLER + "<ul class='item-tab-menu'><li>綠燈代表 0 至 75</li><li>橘燈代表 76 以上</li></ul>"
                 "<div class='nav-tabs tab-content' role='tabpanel'><p>寬 20 公分</p></div></main>")

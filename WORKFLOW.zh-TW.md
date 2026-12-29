@@ -11,7 +11,7 @@
 需要 Python 3.10 以上，不必安裝任何第三方套件。下列兩項是選用的：
 
 - **Playwright**：頁面內容要靠瀏覽器渲染時，`gpk capture --render` 會用到。安裝指令是 `pip install playwright` 與 `playwright install chromium`。
-- **外部模型命令列**。`gpk baseline --reader claude` 產生對照稿，`gpk verify --reader claude` 請模型判讀。兩者會傳送內容給外部服務，可能消耗額度。可用 `--model` 指定帳戶可用的模型，例如 `sonnet`。使用 `--reader codex` 必須指定模型。此版自動化測試模擬模型回覆。
+- **外部模型命令列**。`gpk baseline --reader claude --model sonnet` 產生對照稿，`gpk verify --reader claude` 請模型判讀。兩者會傳送內容給外部服務，可能消耗額度。對照稿必須明確指定 `--reader` 與 `--model`。`sonnet` 是可變的別名，實驗請改用帳戶能執行的完整版本，核對收據中的 `requested_model` 和 `model`。後者為空表示未回報實際型號。`verify --reader codex` 也必須指定模型。此版自動化測試模擬模型回覆。
 
 ### 裝成 Skill
 
@@ -106,10 +106,10 @@ gpk diagnose --run runs/demo
 gpk probes check --run runs/demo
 ```
 
-**9. 選用的外部對照稿。** 預設跳過。只有取得同意並確認額度後才使用下列命令。程式會送出原文，若傳輸失敗且無回覆會重試一次。寫完自己的稿之前先不要看對照稿。
+**9. 選用的外部對照稿。** 預設跳過。只有取得同意並確認額度後才使用下列命令。程式會送出原文，要求使用台灣繁體中文改寫。若傳輸失敗且無回覆會重試一次。寫完自己的稿之前先不要看對照稿。
 
 ```
-gpk baseline --reader claude --run runs/demo
+gpk baseline --reader claude --model sonnet --run runs/demo
 ```
 
 **10. 寫稿（填內容）。** 把交付稿寫進 `runs/demo/drafts/kit.md`，做法見 [method.md](skills/lslabs-geo-for-ecommerce/references/method.md)。修改原因可以另外記在 `drafts/kit.changes.json`。
@@ -129,7 +129,7 @@ gpk lint --run runs/demo --draft original --with-notes
 gpk verify --run runs/demo --drafts "original,kit"
 ```
 
-要請模型實際判讀，加上 `--reader claude`。先用 `--limit 0` 試算，它會印出不重複提示的數量，也就是大約的呼叫次數，並且不會真的呼叫。
+要請模型實際判讀，加上 `--reader claude`。先用 `--limit 0` 試算，它會印出不重複提示的數量，也就是大約的呼叫次數，並且不會真的呼叫。已存的收據若與提示、讀取端、模型或推理設定不符，請先核對，程式不會自動付費重跑。
 
 **13. 產生報告（程式）。** 輸出 Markdown、JSON 與可離線開啟的 HTML。
 

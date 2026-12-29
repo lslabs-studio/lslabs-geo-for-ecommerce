@@ -15,20 +15,17 @@ dependencies = []
 Repository = "https://github.com/lslabs-studio/lslabs-geo-for-ecommerce"
 
 [project.scripts]
-gpk = "lslabs_geo.scripts.gpk.cli:main"
-gpk-compare = "lslabs_geo.scripts.gpk.compare:main"
+gpk = "gpk.cli:main"
+gpk-compare = "gpk.compare:main"
 
 [tool.hatch.version]
 path = "skills/lslabs-geo-for-ecommerce/scripts/gpk/version.py"
 
 [tool.hatch.build.targets.wheel]
-only-include = [
-    "skills/lslabs-geo-for-ecommerce/scripts/gpk",
-    "skills/lslabs-geo-for-ecommerce/examples/comparison.json",
-]
+packages = ["skills/lslabs-geo-for-ecommerce/scripts/gpk"]
 
-[tool.hatch.build.targets.wheel.sources]
-"skills/lslabs-geo-for-ecommerce" = "lslabs_geo"
+[tool.hatch.build.targets.wheel.force-include]
+"skills/lslabs-geo-for-ecommerce/examples/comparison.json" = "gpk/comparison.json"
 
 [tool.hatch.build.targets.sdist]
 include = [
