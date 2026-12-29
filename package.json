@@ -1,0 +1,22 @@
+{
+  "name": "lslabs-geo-for-ecommerce",
+  "version": "0.5.0-rc.1",
+  "description": "Developer checks for the optional offline catalog CSV viewer",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:lslabs-studio/lslabs-geo-for-ecommerce",
+  "engines": { "node": "^22.13.0 || >=24" },
+  "scripts": {
+    "build": "node scripts/standalone.mjs review-build.html",
+    "lint": "eslint . && jscpd . && knip && node scripts/smell-gate.mjs",
+    "pretest": "npm run lint",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "jscpd": "5.4.3",
+    "knip": "6.52.0"
+  }
+}

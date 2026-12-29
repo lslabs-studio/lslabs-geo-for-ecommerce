@@ -5,10 +5,34 @@ import re
 import urllib.parse
 from collections import Counter
 
-from .capture_tree import (_HEADINGS, _BLOCK, _SKIP, _Node, _is_hidden, _names, _is_note_container,
-    _CELL_TAGS, _is_leaf, _contains, _plain, _PRICE)
-from .capture_markers import (_TO_SUPER, _NOTE_TOKEN, _EXPONENT_UNIT, _MARK, _SYMBOLS, _parse_markers,
-    _BREAK, _GAP, _dedupe, _NOTE_START, _note_cuts, _mixed_hint)
+from .capture_markers import (
+    _BREAK,
+    _EXPONENT_UNIT,
+    _GAP,
+    _MARK,
+    _NOTE_START,
+    _NOTE_TOKEN,
+    _SYMBOLS,
+    _TO_SUPER,
+    _dedupe,
+    _mixed_hint,
+    _note_cuts,
+    _parse_markers,
+)
+from .capture_tree import (
+    _BLOCK,
+    _CELL_TAGS,
+    _HEADINGS,
+    _PRICE,
+    _SKIP,
+    _contains,
+    _is_hidden,
+    _is_leaf,
+    _is_note_container,
+    _names,
+    _Node,
+    _plain,
+)
 
 # --------------------------------------------------------------------------
 # HTML → 區塊

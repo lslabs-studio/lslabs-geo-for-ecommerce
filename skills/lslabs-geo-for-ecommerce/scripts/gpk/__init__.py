@@ -1,3 +1,3 @@
 """lslabs-geo-for-ecommerce 核心套件。"""
 
-__version__ = "0.4.1"
+from .version import __version__ as __version__

@@ -6,7 +6,7 @@
 
 ### See the swap
 
-Extract the repository ZIP. Open **`index.html`** in a modern browser. Choose **Try corrected draft** to compare the same facts with the conditions restored. In **Your copy**, paste the original specs and the new text. Review highlighted differences and recheck the edit.
+Extract the repository ZIP. Open **`tools/catalog/index.html`** in a modern browser. Choose **Try corrected draft** to compare the same facts with the conditions restored. In **Your copy**, paste the original specs and the new text. Review highlighted differences and recheck the edit.
 
 No account, install, model or network is needed for the comparison. English and Traditional Chinese are built in. The example uses playback values from the [Sony WF-1000XM5 guide](https://helpguide.sony.net/mdr/2963/v1/en/contents/TP1000781965.html). We wrote the draft and its mistakes for this demo.
 
@@ -45,8 +45,8 @@ The checker compares against the text you supply. It cannot authenticate the sou
 This offline Python example creates a new copy of the fictional fixture in `practice` and checks a bound draft.
 
 ```sh
-python -X utf8 -c "import shutil; shutil.copytree('tests/fixtures/demo', 'practice')"
-python -X utf8 skills/lslabs-geo-for-ecommerce/scripts/gpk.py lint --run practice --draft bound --strict
+python -c "import shutil; shutil.copytree('tests/fixtures/demo', 'practice')"
+python skills/lslabs-geo-for-ecommerce/scripts/gpk.py lint --run practice --draft bound --strict
 ```
 
 The standard-library workflow accepts saved evidence. If inputs change, rerun the checks named at the top of the report. The HTML and Markdown reports withhold stale scores. The JSON keeps earlier results marked `stale` with the names of the changed files. Live capture, browser rendering and model readers are optional and have separate requirements. [Complete walkthrough in Traditional Chinese](WORKFLOW.zh-TW.md) · [Architecture](ARCHITECTURE.md) · [Known limits](docs/known-limits.md).

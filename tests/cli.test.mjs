@@ -2,8 +2,27 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {existsSync,mkdtempSync,readFileSync,rmdirSync,unlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 const file=fileURLToPath(new URL('../review.mjs',import.meta.url));
+test('the optional catalog viewer builds without copying the Python Skill',t=>{
+  const folder=mkdtempSync(join(tmpdir(),'catalog-'));
+  const viewer=join(folder,'viewer.html');
+  t.after(()=>{
+    if(existsSync(viewer)) unlinkSync(viewer);
+    rmdirSync(folder);
+  });
+  const builder=fileURLToPath(new URL('../scripts/standalone.mjs',import.meta.url));
+  const source=readFileSync(new URL('../tools/catalog/index.html',import.meta.url),'utf8');
+  const done=spawnSync(process.execPath,[builder,viewer],{cwd:folder,encoding:'utf8'});
+  assert.equal(done.status,0,done.stderr);
+  const html=readFileSync(viewer,'utf8');
+  assert.match(source,/src="engine\/check.js"/);
+  assert.match(html,/script-src 'sha256-/);
+  assert.doesNotMatch(html,/<script [^>]*src=|href="ui\/|\.py"/);
+});
 function run(args=[],input=''){
   return spawnSync(process.execPath,[file,...args],{input,encoding:'utf8'});
 }

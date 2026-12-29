@@ -1,0 +1,8 @@
+{
+  "entry": [
+    "tools/catalog/engine/*.js",
+    "tools/catalog/ui/*.js",
+    "tests/*.test.mjs"
+  ],
+  "project": ["**/*.{js,mjs}"]
+}

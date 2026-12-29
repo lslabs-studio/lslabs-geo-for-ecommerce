@@ -44,10 +44,21 @@ class Command(RunCase):
             return stream(**kw) if out is None else out, "", code
         with mock.patch("gpk.readers.find_cli", return_value="claude"), mock.patch("gpk.readers.claude_preflight"), \
                 mock.patch("gpk.readers._run", side_effect=fake):
-            return self.gpk("baseline", *extra, expect=expect)
+            return self.gpk("baseline", "--reader", "claude", *extra, expect=expect)
 
     def receipts(self):
         return sorted((self.run_dir / "receipts/baseline").glob("*.json"))
+
+    def test_no_model_client_until_explicit_reader_choice(self):
+        with mock.patch("gpk.baseline.Reader") as create:
+            self.assertIn("--reader", self.gpk("baseline", expect=2))
+        create.assert_not_called()
+
+    def test_alias_records_the_resolved_model(self):
+        self.ask("--model", "sonnet", model="demo-actual-model")
+        receipt = self.read(self.receipts()[0].relative_to(self.run_dir))
+        self.assertEqual(receipt["requested_model"], "sonnet")
+        self.assertEqual(receipt["model"], "demo-actual-model")
 
     def test_writes_draft_and_receipt(self):
         self.ask(reply="```\n新文案 10 小時\n```")
@@ -74,13 +85,13 @@ class Command(RunCase):
 
     def test_missing_cli_and_login(self):
         with mock.patch("gpk.readers.shutil.which", return_value=None):
-            self.assertIn("找不到 claude CLI", self.gpk("baseline", expect=3))
+            self.assertIn("找不到 claude CLI", self.gpk("baseline", "--reader", "claude", expect=3))
         with mock.patch("gpk.readers.find_cli", return_value="claude"), \
                 mock.patch("gpk.readers._run", return_value=('{"loggedIn": false}', "", 0)):
-            self.assertIn("訂閱帳號登入", self.gpk("baseline", expect=3))
+            self.assertIn("訂閱帳號登入", self.gpk("baseline", "--reader", "claude", expect=3))
 
     def test_original_is_protected(self):
-        self.gpk("baseline", "--name", "original", "--force", expect=2)
+        self.gpk("baseline", "--reader", "claude", "--name", "original", "--force", expect=2)
 
 
 if __name__ == "__main__":

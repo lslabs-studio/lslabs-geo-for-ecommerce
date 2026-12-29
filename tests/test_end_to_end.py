@@ -202,7 +202,7 @@ class Pipeline(RunCase):
     def test_each_file_runs_alone(self):
         for name in ("text", "ledger"):
             done = subprocess.run([sys.executable, str(Path(__file__).with_name(f"test_{name}.py"))],
-                                  capture_output=True, cwd=self.run_dir)
+                                  check=False, capture_output=True, cwd=self.run_dir)
             self.assertEqual(done.returncode, 0, done.stderr[-500:])
 
     def test_added_and_removed_sentences(self):
@@ -309,7 +309,7 @@ class Pipeline(RunCase):
     def test_entry_script_json_and_utf8(self):
         env = {**os.environ, "PYTHONIOENCODING": "cp950", "PYTHONUTF8": "0"}
         done = subprocess.run([sys.executable, str(SCRIPTS / "gpk.py"), "ledger", "check", "--run", str(self.run_dir),
-                               "--json"], capture_output=True, env=env)
+                               "--json"], check=False, capture_output=True, env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue(json.loads(done.stdout.decode("utf-8"))["ok"])
 

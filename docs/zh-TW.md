@@ -1,6 +1,6 @@
 # GEO for Ecommerce
 
-**給 AI 自家和競品的商品頁，拿到能直接用的介紹、FAQ 和要向供應商確認的規格。**
+**確認改稿用了自家型號的規格，找出要向供應商追問的缺口。** 程式核對來源與數字，編輯或 Agent 負責判讀條件、寫介紹與 FAQ。
 
 [英文首頁](../README.md) · [比較方法](../skills/lslabs-geo-for-ecommerce/comparison.md) · [已知限制](known-limits.md)
 
@@ -20,14 +20,14 @@
 ## 重跑五題比較
 
 ```sh
-python -B -X utf8 skills/lslabs-geo-for-ecommerce/scripts/compare.py skills/lslabs-geo-for-ecommerce/examples/comparison.json --out trial
+python skills/lslabs-geo-for-ecommerce/scripts/compare.py --example --out trial
 ```
 
 內附範例中，自家資料能回答五題中的三題，只有對手交代重量，兩邊都沒說明能不能淋雨。檢查 `trial/matrix.json` 的逐題出處。可以分享 `trial/share.md` 給編輯。數字正確也可能配錯亮度，仍要逐句讀回。這份比對不能解釋搜尋排名或 AI 推薦的原因。
 
 ## 選用的規格檢查
 
-解壓後用瀏覽器打開 `index.html`，按「繁體中文」。範例把開啟降噪時的 8 小時和關閉時的 12 小時對調了。看原稿與改稿的標示，切到修正版再重查。這是依 [Sony 說明書](https://helpguide.sony.net/mdr/2963/v1/en/contents/TP1000781965.html)數值製作的錯題。
+解壓後用瀏覽器打開 `tools/catalog/index.html`，按「繁體中文」。範例把開啟降噪時的 8 小時和關閉時的 12 小時對調了。看原稿與改稿的標示，切到修正版再重查。這是依 [Sony 說明書](https://helpguide.sony.net/mdr/2963/v1/en/contents/TP1000781965.html)數值製作的錯題。
 
 有一整批商品時，準備 UTF-8 CSV，欄位用 `型號,原稿,改稿`。每個規格版本用不同型號。也可以用 Node.js 22 以上在專案根目錄各跑一次。
 

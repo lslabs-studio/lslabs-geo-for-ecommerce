@@ -1,6 +1,6 @@
 ---
 name: lslabs-geo-for-ecommerce
-description: Improve ecommerce product pages for AI search (GEO). Compare buyer questions with rival listings, check specs and write a product description and FAQ from the merchant’s sources. 電商 GEO、競品比較、商品頁改寫與規格核對。
+description: Check ecommerce product claims against selected sources, compare evidence with rival listings and draft a description and FAQ. This workflow does not measure AI recommendations. 電商 GEO、競品比較、商品頁改寫與規格核對。
 ---
 
 # GEO for Ecommerce
@@ -9,15 +9,15 @@ description: Improve ecommerce product pages for AI search (GEO). Compare buyer 
 
 使用者交代一句話就開工。你負責研究、選對手、出題、整理資料、執行工具、讀結果和改稿。直接用使用者的語言交付。無須表單、前端、其他模型或額外帳號。Python 3.10 以上。以這個 Skill 資料夾為程式起點，在使用者工作區另開輸出目錄。
 
-1. 先讀給定的商品頁、品牌資料和既有問答。只給網址也能開始。若有授權可公開搜尋，從買家需求找同地區、同價位使用情境的替代品，優先原廠單品頁，說明選誰及原因。沒有合適資料時做單品分析。使用者指定離線就只處理給定素材。只給商店首頁時，先找一個有明確型號的代表商品，說明抽樣限制。多商品分開處理。
+1. 先讀給定的商品頁、品牌資料和既有問答。只給網址也能開始。若有授權可公開搜尋，從買家需求找同地區、同價位使用情境的替代品，優先原廠單品頁，說明選誰及原因。沒有合適資料時做單品分析。未授權連網時只處理給定素材。只給商店首頁時，先找一個有明確型號的代表商品，說明抽樣限制。多商品分開處理。
 2. 把「實際看過的 AI 回覆」和「從商品頁找到的證據」分開。若給了對話，記下日期、平台、問法、版本或地區、推薦與引用，逐項回查出處。若沒有，直接說推薦與原因尚未觀察。不可聲稱改善了排名。參見[比較方法](comparison.md)。
-3. 聚焦 3–8 題會改變購買決定的問題，含一題應保留未知。兩邊問相同問題，先界定型號、條件、證據和無法判斷之處。依 [示例](examples/comparison.json) 自己填資料，跑 `python -B -X utf8 "<skill>/scripts/compare.py" brief.json --out new-directory`。檢查 matrix.json 的逐字來源和回報的缺口。沒有來源絕不補造對手或賣點。數字複雜時用下面的事實帳本與驗證流程，無須使用外部模型。
+3. 聚焦 3–8 題會改變購買決定的問題，含一題應保留未知。兩邊問相同問題，先界定型號、條件、證據和無法判斷之處。依 [示例](examples/comparison.json) 自己填資料，跑 `python "<skill>/scripts/compare.py" brief.json --out new-directory`。檢查 matrix.json 的逐字來源和回報的缺口。快照只採 main 與 unknown 區塊，重複引文用 block_id 指明位置。逐字吻合仍須回查型號與語意。沒有來源絕不補造對手或賣點。數字複雜時用下面的事實帳本與驗證流程，無須使用外部模型。
 4. 交付一段可以直接上架的自家文案，包含原廠限定詞、必要條件和不包含的配件。依據只取自自家，對手名稱或承諾只放在內部比較。再給 2–3 題有根據的購買問答和優先修正清單。逐句重查。缺資料時只交付有依據部分。`source-copy.txt` 是摘錄素材，完成稿由你寫進 `product.md` 並貼在對話。
-5. 執行 `python -B -X utf8 "<skill>/scripts/compare.py" brief.json --draft product.md`。非自家來源的數字與單位會要求覆核，修正再驗。程式不負責核對否定、配件或同數字條件互換，逐項另查。對相同問題再讀一次改稿，列出改前藏在註腳、改後保留、仍未知的項目，分開可直接改文案與需產品團隊核實的事。下次沿用相同問題，重抓新快照。`share.md` 只包含題數，提供給同事討論。對外回報請用虛構反例。
+5. 執行 `python "<skill>/scripts/compare.py" brief.json --draft product.md`。檢查能辨認的數值和單位，新增項目逐筆覆核，修正再驗。程式不負責核對否定、配件或同數字條件互換，逐項另查。對相同問題再讀一次改稿，列出改前藏在註腳、改後保留、仍未知的項目，分開可直接改文案與需產品團隊核實的事。下次沿用相同問題，重抓新快照。`share.md` 只包含題數，提供給同事討論。對外回報請用虛構反例。
 
 ## 深入檢查有條件的數字
 
-以下命令都是 `python <本 Skill 目錄>/scripts/gpk.py <命令> --run <資料夾>`。只需要 Python 3.10 以上，不必安裝套件。每個網址用一個獨立的資料夾。命令回傳 0 表示通過，1 表示檢查沒過（照它列的原因修），2 是用法錯誤，3 是抓取失敗。
+以下命令都是 `python <本 Skill 目錄>/scripts/gpk.py <命令> --run <資料夾>`。只需要 Python 3.10 以上，不必安裝套件。每個網址用一個獨立的資料夾。命令回傳 0 表示通過，1 表示檢查沒過（照它列的原因修），2 是用法錯誤，3 是抓取失敗或選用的模型無法執行。
 
 ## 三條底線
 
@@ -79,7 +79,7 @@ gpk probes check --run <資料夾>
 可選做對照稿 `drafts/direct.md`，代表使用者直接請 AI 改的結果：
 
 ```
-gpk baseline --run <資料夾>
+gpk baseline --reader claude --run <資料夾>
 ```
 
 只有使用者要求模型對照並同意額度後才執行。一般任務跳過，明說沒有獨立對照稿。只靠原稿和 kit 也能交付。
@@ -106,7 +106,7 @@ gpk lint --run <資料夾> --draft kit --strict
 gpk verify --run <資料夾> --drafts "original,kit"
 ```
 
-這一步不用模型：把三份稿件用固定方式切段（整份、段落、單句、每 80 與 160 字元），算每道題需要的數字與條件是否還在同一段，並用關鍵字檢索看題目找回來的那一段證據是否完整。
+這一步不用模型。把指定稿件用固定方式切段（整份、段落、單句、每 80 與 160 字元），算每道題需要的數字與條件是否還在同一段，並用關鍵字檢索看題目找回來的那一段證據是否完整。
 
 要讓模型實際讀一次，先加 `--reader claude --limit 0` 試算，它只列出各稿件各切法有幾題待判讀、不會呼叫模型。把次數告訴使用者並問他願不願意用訂閱額度，同意後再把 `--limit` 設成夠用的數字（預設 200，超過的部分不會執行）。每次呼叫只給一段文字和一道題，互不相通。沒有執行就在報告裡寫未執行。
 

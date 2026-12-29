@@ -27,12 +27,26 @@ if __name__ == "__main__" and not __package__:
     __package__ = "gpk"
 
 from . import __version__, common
-from .capture_tree import (MIN_MAIN_CHARS, MAIN_SHARE, ZONES, _bare_host, _TreeBuilder, _annotate,
-    _assign_zones, _parse_jsonld, _BLOCK_PHRASES, _BLOCK_CODE, _ADVICE, _page_signals, _lost_page,
-    _moved_up, _looks_like_listing)
+from .capture_extract import _Extractor, _is_placeholder, _item, _Run
 from .capture_markers import numeric_expressions
-from .capture_extract import (_Run, _is_placeholder, _item, _Extractor)
-from .capture_notes import (NO_SECTION, _glued_markers, _explain_unresolved, _finalize)
+from .capture_notes import NO_SECTION, _explain_unresolved, _finalize, _glued_markers
+from .capture_tree import (
+    _ADVICE,
+    _BLOCK_CODE,
+    _BLOCK_PHRASES,
+    MAIN_SHARE,
+    MIN_MAIN_CHARS,
+    ZONES,
+    _annotate,
+    _assign_zones,
+    _bare_host,
+    _looks_like_listing,
+    _lost_page,
+    _moved_up,
+    _page_signals,
+    _parse_jsonld,
+    _TreeBuilder,
+)
 
 SCHEMA = "gpk.snapshot/1"
 USER_AGENT = f"Mozilla/5.0 (compatible; lslabs-geo-for-ecommerce/{__version__})"
@@ -203,20 +217,20 @@ def _fetch(url: str, timeout: float, allow_private: bool, warnings: list[str]) -
                 "Accept-Encoding": "gzip",
                 "Connection": "close",
             })
-            response = conn.getresponse()
-            location = response.getheader("Location")
-            if response.status in (301, 302, 303, 307, 308) and location:
-                following = urllib.parse.urljoin(current, location.strip())
-                following = urllib.parse.quote(following, safe="/%:@!$&'()*+,;=~-._?#[]")
-                if _bare_host(following) != _bare_host(current):
-                    warnings.append(
-                        f"跨網域轉址：{_bare_host(current)} → {_bare_host(following)}，請確認仍是同一個商品頁")
-                current = following
-                continue
-            body = _read_limited(response, time.monotonic() + timeout * 2)
-            body = _decompress(body, response.getheader("Content-Encoding") or "")
-            return {"final_url": urllib.parse.urldefrag(current)[0], "status": response.status,
-                    "content_type": response.getheader("Content-Type") or "", "body": body}
+            with conn.getresponse() as response:
+                location = response.getheader("Location")
+                if response.status in (301, 302, 303, 307, 308) and location:
+                    following = urllib.parse.urljoin(current, location.strip())
+                    following = urllib.parse.quote(following, safe="/%:@!$&'()*+,;=~-._?#[]")
+                    if _bare_host(following) != _bare_host(current):
+                        warnings.append(
+                            f"跨網域轉址：{_bare_host(current)} → {_bare_host(following)}，請確認仍是同一個商品頁")
+                    current = following
+                    continue
+                body = _read_limited(response, time.monotonic() + timeout * 2)
+                body = _decompress(body, response.getheader("Content-Encoding") or "")
+                return {"final_url": urllib.parse.urldefrag(current)[0], "status": response.status,
+                        "content_type": response.getheader("Content-Type") or "", "body": body}
         except (OSError, http.client.HTTPException) as exc:
             raise FetchError(f"讀取失敗：{exc or type(exc).__name__}") from None
         finally:
@@ -305,6 +319,13 @@ _CODEC_ALIASES = {"big5": "cp950", "gb2312": "gb18030", "gbk": "gb18030",
                   "iso-8859-1": "cp1252", "latin-1": "cp1252", "ascii": "cp1252"}
 
 
+def _decode_if_valid(body, codec):
+    try:
+        return body.decode(codec)
+    except (LookupError, UnicodeDecodeError):
+        return None
+
+
 def _decode(body: bytes, content_type: str, warnings: list[str]) -> str:
     for bom, codec in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")):
         if body.startswith(bom):
@@ -318,11 +339,9 @@ def _decode(body: bytes, content_type: str, warnings: list[str]) -> str:
         name = match.group(1).decode("ascii", "ignore").lower()
         declared.append("utf-8" if name.startswith("utf-16") else name)
     candidates = [_CODEC_ALIASES.get(name, name) for name in declared] + ["utf-8", "cp950"]
-    for codec in candidates:
-        try:
-            return body.decode(codec)
-        except (LookupError, UnicodeDecodeError):
-            continue
+    for codec in dict.fromkeys(candidates):
+        if (text := _decode_if_valid(body, codec)) is not None:
+            return text
     try:
         text = body.decode(candidates[0], "replace")
     except LookupError:
@@ -416,7 +435,7 @@ def _judge(snapshot: dict, parsed: dict, html: str) -> str:
     warnings = diag["warnings"]
     if reason := _availability(snapshot, signals, html):
         return reason
-    content = [diag["zones"][z] for z in ("main", "unknown") if z in diag["zones"]]
+    content = [diag["zones"][z] for z in common.CONTENT_ZONES if z in diag["zones"]]
     main_chars = sum(z["text_chars"] for z in content)
     if main_chars < MIN_MAIN_CHARS:
         images = f"，頁面有 {signals['images']} 張圖片" if signals and signals["images"] else ""
@@ -643,12 +662,12 @@ def cmd_blocks(args) -> int:
     if args.numbers:
         blocks = [b for b in blocks if numeric_expressions(b["text"])]
     matched = len(blocks)
-    zones = [z.strip() for z in (args.zone or "main,unknown").split(",") if z.strip()]
+    zones = [z.strip() for z in args.zone.split(",") if z.strip()] if args.zone else common.CONTENT_ZONES
     wrong = [z for z in zones if z not in ZONES]
     if wrong or not zones:
         return _fail(args, f"--zone 只接受 {','.join(ZONES)}", EXIT_USAGE)
     if not args.all:
-        blocks = [b for b in blocks if b.get("zone", "unknown") in zones]
+        blocks = [b for b in blocks if b.get("zone") in zones]
     omitted = matched - len(blocks)
 
     def shown(text):

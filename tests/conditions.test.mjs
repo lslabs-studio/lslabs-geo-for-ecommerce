@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import '../engine/check.js';
+import '../tools/catalog/engine/check.js';
 const {review}=globalThis.PageKit;
 const check=(reference,draft)=>review([{sku:'question',reference,draft}]).items[0];
 

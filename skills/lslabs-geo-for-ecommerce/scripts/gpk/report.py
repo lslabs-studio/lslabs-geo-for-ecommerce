@@ -4,7 +4,8 @@ from __future__ import annotations
 import html
 import re
 
-from . import chunk, common, ledger as ledgers
+from . import chunk, common
+from . import ledger as ledgers
 from .common import GpkError, show_ratio
 from .diagnose import CHUNK_LABELS, KIND_LABELS, issue_rows, label, table_lines
 from .lint import RATIO_LABELS, lint_draft, mapped_items

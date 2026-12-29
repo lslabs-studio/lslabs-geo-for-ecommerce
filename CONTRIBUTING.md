@@ -1,22 +1,40 @@
 # Contribute a changed product claim
 
-A small counterexample with a known answer is a valuable contribution. Start with the [batch example](examples/headphones.csv). Write a short source with one condition and a plausible rewrite that loses it. Include a correct paraphrase in the same language. Choose a conflict, a review request or an unflagged result and explain why. When adding a unit or qualifier, cover other meanings and reordered sentences. Keep the Python ledger fixtures independent from browser cases.
+Start with a short source, a plausible rewrite that loses a condition and a correct paraphrase in the same language. Explain what a reviewer needs to see. Add a failing test first and keep a nearby passing control. Use invented material or examples you have permission to redistribute.
 
-## Reproduce locally
+## Python evidence workflow
 
-Use Node.js 22+ and Python 3.10+ from the extracted project root. No dependency installation is needed for these commands.
+From the project root, use Python 3.10+ in a virtual environment. The offline checks use the standard library.
 
 ```sh
-node --test "tests/*.test.mjs"
-python -B -X utf8 -m unittest discover -s tests
+python -m unittest discover -s tests
+python skills/lslabs-geo-for-ecommerce/scripts/compare.py --example
+```
+
+For the same lint and packaging checks as CI, use a clean checkout.
+
+```sh
+python -m pip install "ruff==0.17.6" "build>=1.2,<2"
+ruff check --ignore-noqa .
+python -m build
+python -m pip install --no-index --find-links=dist --pre lslabs-geo-for-ecommerce
+```
+
+From a different directory, run `gpk --version` and `gpk-compare --example`. No Node installation, live product page, model or account is needed. Keep the [study notes](benchmark/README.md) separate from current test results.
+
+## Optional catalog viewer and CSV checks
+
+Use Node.js 22.13+ on the 22 line or Node.js 24+ for the development tools. Run from a clean source tree before generating build outputs.
+
+```sh
+npm ci --ignore-scripts --no-audit
+npm test
 node review.mjs examples/corrected.csv
 node scripts/standalone.mjs review-build.html
 ```
 
-Use new output paths. Open the generated HTML offline. Check both languages, a narrow screen, an invalid input and the corrected case. A visual fix should include before and after evidence. Use only invented data or material you have permission to redistribute.
+`npm test` runs lint, dependency, duplication and code smell checks before the JavaScript tests. With a Git checkout and the default branch fetched, also run `node scripts/smell-gate.mjs --base origin/main`. The browser itself needs no packages. Open the generated HTML offline. Check both languages, a narrow screen, an invalid input and the corrected case.
 
-## Submit the smallest useful change
+Keep catalog rules in `tools/catalog` independent from the Python ledger fixtures. When adding a unit or qualifier, test other meanings and reordered sentences. Document any false positives or missed cases a change might introduce. For a visual fix, include before and after evidence.
 
-Open a case with the current version, exact steps, observed output, desired outcome and a nearby passing control. Keep client materials private. Add a test first, then change the relevant rule. Document any intentional limitation. A pull request should explain which false positives or missed cases it might introduce.
-
-Code contributions use the [MIT license](LICENSE). [Privacy and responsible reporting](SECURITY.md) · [Back to the product](README.md).
+Include the version, exact steps, observed output and desired outcome in the issue or pull request. Keep client materials private. Code contributions use the [MIT license](LICENSE). [Privacy and responsible reporting](SECURITY.md) · [Back to the product](README.md).

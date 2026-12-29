@@ -44,6 +44,8 @@ def _ask(reader, prompt):
 
 
 def cmd_baseline(args):
+    if not args.reader:
+        raise GpkError("對照稿會將原文交給外部模型並使用額度。確認後請指定 --reader claude 或 --reader codex")
     run = common.run_dir(args)
     name = common.safe_name(args.name)
     if name.split(".")[0] == "original":
@@ -105,7 +107,7 @@ PROBLEMS = {"quota": "訂閱額度問題，已停止", "api_key": "登入方式�
 
 def register(sub, common_args):
     one = sub.add_parser("baseline", parents=[common_args], help="直接請 AI 改寫一版，當作對照稿")
-    one.add_argument("--reader", choices=("claude", "codex"), default="claude")
+    one.add_argument("--reader", choices=("claude", "codex"), help="必填，會將原文送到指定模型並使用訂閱額度")
     one.add_argument("--model", help=f"claude 預設 {DEFAULT_MODEL}，codex 必填")
     one.add_argument("--effort", default="medium")
     one.add_argument("--name", default="direct", help="稿件名稱，預設 direct")

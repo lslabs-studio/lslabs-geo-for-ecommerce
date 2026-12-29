@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import './engine/csv.js';
-import './engine/check.js';
+import './tools/catalog/engine/csv.js';
+import './tools/catalog/engine/check.js';
 
 const option={type:'string'};
 const flag={type:'boolean'};

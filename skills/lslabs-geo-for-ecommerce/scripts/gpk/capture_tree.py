@@ -7,12 +7,13 @@ import urllib.parse
 from collections import Counter
 from html.parser import HTMLParser
 
-from .capture_markers import (_NOTE_TOKEN, numeric_expressions)
+from .capture_markers import _NOTE_TOKEN, numeric_expressions
+from .common import CONTENT_ZONES
 
 MAX_DEPTH = 200
 MIN_MAIN_CHARS = 150
 MAIN_SHARE = 0.2  # main 占 main＋unknown 的比例低於此值，視為辨識不確定
-ZONES = ("main", "unknown", "nav", "footer", "review", "related")
+ZONES = (*CONTENT_ZONES, "nav", "footer", "review", "related")
 
 
 def _bare_host(url: str) -> str:
@@ -24,11 +25,10 @@ def _bare_host(url: str) -> str:
 # HTML 樹
 # --------------------------------------------------------------------------
 
-_VOID = set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"])
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
-_BLOCK = _HEADINGS | set(
-    ["address", "article", "aside", "blockquote", "body", "caption", "center", "dd", "details", "dialog", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hgroup", "hr", "html", "legend", "li", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"])
-_SKIP = set(["script", "style", "noscript", "svg", "template", "iframe", "object", "canvas", "head", "select", "textarea", "datalist", "audio", "video", "math"])
+_BLOCK = _HEADINGS | {"address", "article", "aside", "blockquote", "body", "caption", "center", "dd", "details", "dialog", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hgroup", "hr", "html", "legend", "li", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"}
+_SKIP = {"script", "style", "noscript", "svg", "template", "iframe", "object", "canvas", "head", "select", "textarea", "datalist", "audio", "video", "math"}
 # 開啟左邊的標籤時，先關閉尚未結束的右邊標籤；遇到邊界就停。
 _IMPLIED = {
     "li": ({"li"}, {"ul", "ol", "menu"}),
@@ -231,7 +231,7 @@ def _in_modal(node: _Node | None) -> bool:
 
 def _zone_of(node: _Node, current: str, total: int) -> str:
     """判斷元素所屬區域。雜訊區一旦進入就延續到底，所以證據不足時維持原值。"""
-    if current not in ("main", "unknown") or node.tag in ("html", "body"):
+    if current not in CONTENT_ZONES or node.tag in ("html", "body"):
         return current
     role = node.attrs.get("role", "").lower()
     if node.tag in ("main", "article") or role == "main":
@@ -293,7 +293,7 @@ def _named_zone(node, current, names, content):
 
 
 def _is_related(node, table, named):
-    return not table and named and (_contains(node, "a") or _PRICE.search(_spaced(node)))
+    return not table and named and (node.tag == "aside" or _contains(node, "a") or _PRICE.search(_spaced(node)))
 
 
 def _assign_zones(root: _Node) -> None:

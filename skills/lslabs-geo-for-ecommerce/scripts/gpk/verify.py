@@ -11,15 +11,16 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import json
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from uuid import uuid4
 
-from . import bm25, chunk, common, ledger as ledgers, probes as probing, text
+from . import bm25, chunk, common, text
+from . import ledger as ledgers
+from . import probes as probing
 from .common import GpkError, ratio, show_ratio
 from .diagnose import CHUNK_LABELS, complete_in, says_any
 from .lint import Locator, lint_draft, lint_with_notes, resolve_map
@@ -129,15 +130,15 @@ def parse_views(value):
 
 def pick_passage(draft, where, probe, view, searched="paragraph"):
     """決定給判讀模型看哪一段。"""
+    pieces = chunk.chunk(draft, searched if view == "bm25_1" else view)
+    if not pieces:
+        raise GpkError("稿件是空的，無法擷取判讀片段")
     if view != "bm25_1":
-        pieces = chunk.chunk(draft, view)
         if view == "whole":
             return pieces[0].text
         value = where.best(probe["needs"]["fact"]) if probe["needs"]["fact"] else None
         if value:
             return next(p.text for p in pieces if p.start <= value.start < p.end)
-    else:
-        pieces = chunk.chunk(draft, searched)
     return pieces[bm25.rank(probe["question"], [p.text for p in pieces])[0][0]].text
 
 
