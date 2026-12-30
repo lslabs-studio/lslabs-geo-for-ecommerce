@@ -20,8 +20,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+from functools import cached_property
 
-from .common import GpkError, now
+from .common import UNAVAILABLE, GpkError, now
 
 TIMEOUT = 150
 _ENV = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR", "APPDATA",
@@ -44,7 +45,7 @@ def clean_env(source=None):
 def find_cli(name):
     path = shutil.which(f"{name}.exe") or shutil.which(name)
     if not path:
-        raise GpkError(f"找不到 {name} CLI。請先安裝並以訂閱帳號登入，或改用 --reader none")
+        raise GpkError(f"找不到 {name} CLI。請先安裝並以訂閱帳號登入，或略過模型步驟", UNAVAILABLE)
     return path
 
 
@@ -200,7 +201,7 @@ def _run(command, stdin, timeout, extra_env=None):
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     with tempfile.TemporaryDirectory(prefix="gpk-", ignore_cleanup_errors=True) as cwd:
         try:
-            done = subprocess.run(command, input=stdin, capture_output=True, encoding="utf-8", errors="replace",
+            done = subprocess.run(command, input=stdin, check=False, capture_output=True, encoding="utf-8", errors="replace",
                                   timeout=timeout, cwd=cwd, env={**clean_env(), **(extra_env or {})},
                                   creationflags=flags)
         except subprocess.TimeoutExpired:
@@ -218,10 +219,20 @@ class Reader:
             raise GpkError("--reader codex 需要指定 --model")
         self.name, self.model, self.effort = name, model or "haiku", effort
         self.timeout = timeout
-        self.cli = find_cli(name)
+
+    @cached_property
+    def cli(self):
+        # Cached receipts and --limit 0 require no external CLI or login.
+        return find_cli(self.name)
 
     def preflight(self):
         (claude_preflight if self.name == "claude" else codex_preflight)(self.cli)
+
+    def accepts_model(self, actual):
+        if actual is None:
+            return self.name == "codex"  # Some Codex replies omit the resolved model.
+        alias = self.name == "claude" and self.model in _ALIASES
+        return isinstance(actual, str) and bool(actual.strip()) and (alias or actual == self.model)
 
     def ask(self, prompt):
         started = now()

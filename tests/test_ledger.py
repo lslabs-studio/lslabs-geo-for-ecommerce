@@ -47,6 +47,23 @@ class Invariants(unittest.TestCase):
         self.bad(lambda d: d["scope"].update(block_ids=[]), "scope", "block_ids")
         self.bad(lambda d: d["scope"]["block_ids"].append("b9999"), "scope", "block_ids")
 
+    def test_out_of_scope_quote_is_rejected_even_if_verbatim(self):
+        self.bad(lambda d: d["scope"]["block_ids"].remove("b0006"), "f05", "source.block_id")
+
+    def test_out_of_scope_number_cannot_be_marked_ignored(self):
+        self.bad(lambda d: d["scope"]["block_ids"].remove("b0007"), "ignored_numbers 第 1 筆", "block_id")
+
+    def test_grep_observes_the_same_scope_as_section(self):
+        page = fixture("snapshot.json")
+        page["blocks"][2]["zone"] = "related"
+        self.assertEqual(ledger.select_blocks(page, grep="10 小時"), ["b0010"])
+        self.assertEqual(ledger.select_blocks(page, grep="10 小時", all_zones=True), ["b0003", "b0010"])
+
+    def test_references_do_not_auto_add_unrelated_product_cards(self):
+        page = fixture("snapshot.json")
+        page["blocks"][-1]["zone"] = "related"
+        self.assertEqual(ledger.select_blocks(page, blocks="b0004"), ["b0004"])
+
     def test_no_facts(self):
         self.bad(lambda d: d.update(facts=[]), "facts", "facts")
 
@@ -57,6 +74,14 @@ class Invariants(unittest.TestCase):
 
     def test_quote_is_normalized_before_comparison(self):
         self.assertEqual(errors_after(lambda d: d["facts"][0]["source"].update(quote="單次最長８小時")), [])
+
+    def test_a_partial_number_cannot_be_quoted_as_a_different_measurement(self):
+        for whole, fragment in (("15 W", "5 W"), ("1.5 kg", "5 kg"), ("1,500 g", "500 g"),
+                                ("-20 °C", "20 °C"), ("108 hours", "8 hours"), ("1.5 kg", "1")):
+            with self.subTest(whole=whole, fragment=fragment):
+                self.assertFalse(ledger.locate(f"Spec {whole}.", fragment))
+                self.assertTrue(ledger.locate(f"Spec {whole}.", whole))
+        self.assertTrue(ledger.locate("Footnote¹", "¹"))
 
     def test_condition_quote(self):
         self.bad(lambda d: d["facts"][0]["conditions"][0].update(quote="不存在"), "f01.c1", "quote")
@@ -368,7 +393,7 @@ class InitScope(RunCase):
                       {(e["where"], e["field"]) for e in ledger.check(fixture("snapshot.json"), data)[0]})
 
     def test_help_covers_common_problems(self):
-        done = subprocess.run([sys.executable, str(SCRIPTS / "gpk.py"), "ledger", "check", "--help"], capture_output=True)
+        done = subprocess.run([sys.executable, str(SCRIPTS / "gpk.py"), "ledger", "check", "--help"], check=True, capture_output=True)
         shown = done.stdout.decode("utf-8")
         for words in ("--add-notes", "distractor", "missing", "16-53", "m³/hr", "shorthand"):
             self.assertIn(words, shown)

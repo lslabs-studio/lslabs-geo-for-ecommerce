@@ -174,6 +174,12 @@ class Replies(unittest.TestCase):
         with self.assertRaises(readers.GpkError):
             verify.view_passages(BOUND, facts(), probe, "nope")
 
+    def test_blank_passage_rejected_by_every_reader_view(self):
+        probe = fixture("probes.json")["probes"][0]
+        for view in (*chunk.METHODS, "bm25_1"):
+            with self.subTest(view=view), self.assertRaisesRegex(readers.GpkError, "空"):
+                verify.view_passages("  \t\n", facts(), probe, [view])
+
     def test_ask_claude(self):
         with mock.patch("gpk.readers.find_cli", return_value="claude"), \
                 mock.patch("gpk.readers._run", return_value=(stream(), "", 0)) as run:
@@ -246,11 +252,24 @@ class Transport(unittest.TestCase):
     def test_missing_cli(self):
         with (mock.patch("gpk.readers.shutil.which", return_value=None),
               self.assertRaisesRegex(readers.GpkError, "找不到 codex CLI")):
-            readers.Reader("codex", "m")
+            readers.Reader("codex", "m").preflight()
 
 
 class ReaderRuns(RunCase):
     """以假的 CLI 輸出走完整個判讀流程。"""
+
+    def test_blank_input_fails_before_any_reader_is_created(self):
+        self.write("drafts/blank.md", " \n")
+        with mock.patch("gpk.verify.Reader") as create:
+            self.assertIn("空", self.gpk("verify", "--drafts", "blank", "--reader", "claude", expect=2))
+        create.assert_not_called()
+
+    def test_offline_plan_does_not_require_a_reader_installation(self):
+        with mock.patch("gpk.readers.find_cli", side_effect=AssertionError("No CLI for a dry run")):
+            self.gpk("verify", "--drafts", "bound", "--reader", "claude", "--limit", "0")
+        summary = self.read("verify/summary.json")["reader"]
+        self.assertEqual(summary["calls"], 0)
+        self.assertGreater(summary["unique_prompts"], 0)
 
     def reader(self, *extra, expect=0, **kw):
         prompts = []
@@ -279,6 +298,26 @@ class ReaderRuns(RunCase):
         self.assertEqual(self.reader()[0], [])  # 收據已存在，不重跑
         cell = summary["scores"]["bound"]["whole"]
         self.assertEqual((cell["yes_correct"]["num"], cell["no_correct"]["num"], cell["pairs_correct"]["num"]), (0, 3, 0))
+
+    def test_stale_receipts_do_not_score_or_trigger_fresh_calls(self):
+        self.reader("--limit", "1")
+        receipt = next((self.run_dir / "receipts").glob("*/*.json")).relative_to(self.run_dir)
+        valid = self.read(receipt)
+        for field, wrong in (("prompt_sha256", "wrong"), ("prompt", "other"), ("reader", "codex"),
+                             ("requested_model", "other"), ("model", "other"), ("effort", "other"),
+                             ("problem", "transport"), ("reply", None)):
+            with self.subTest(field=field):
+                self.write(receipt, {**valid, field: wrong})
+                with mock.patch("gpk.readers.Reader.preflight", side_effect=AssertionError("No fresh calls")):
+                    error = self.gpk("verify", "--drafts", "direct,bound", "--reader", "claude",
+                                     "--model", "demo-model", expect=2)
+                self.assertIn("收據", error)
+
+    def test_a_truncated_quantity_is_not_a_verbatim_quote(self):
+        row = {"passage": "Weight 1.5 kg.", "fact": "f1", "gold": "yes"}
+        receipt = {"model": "example", "reply": '{"verdict":"yes","quote":"5 kg"}'}
+        result = verify.score(row, receipt, None, mock.Mock(facts={}))
+        self.assertFalse(result["quote_verbatim"])
 
     def test_overage_stops_batch(self):
         prompts, summary = self.reader(rate={"status": "allowed", "isUsingOverage": True}, expect=1)

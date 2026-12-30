@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../engine/csv.js';
-import '../engine/check.js';
+import '../tools/catalog/engine/csv.js';
+import '../tools/catalog/engine/check.js';
 
 const {review,example,share,parseCSV}=globalThis.PageKit;
 const first=(reference,draft)=>review([{sku:'PRIVATE_SKU',reference,draft}]).items[0];

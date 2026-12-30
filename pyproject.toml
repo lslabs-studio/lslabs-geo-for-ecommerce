@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lslabs-geo-for-ecommerce"
+dynamic = ["version"]
+description = "Trace product claims to selected sources and check rewritten measurements offline"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/lslabs-studio/lslabs-geo-for-ecommerce"
+
+[project.scripts]
+gpk = "gpk.cli:main"
+gpk-compare = "gpk.compare:main"
+
+[tool.hatch.version]
+path = "skills/lslabs-geo-for-ecommerce/scripts/gpk/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["skills/lslabs-geo-for-ecommerce/scripts/gpk"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/lslabs-geo-for-ecommerce/examples/comparison.json" = "gpk/comparison.json"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/*.md", "/.gitattributes", "/.gitignore", "/.jscpd.json", "/LICENSE",
+    "/eslint.config.mjs", "/knip.json", "/package*.json", "/review.mjs", "/smell-budget.json",
+    "/.github/workflows", "/benchmark", "/docs", "/examples", "/scripts", "/skills", "/tests", "/tools",
+]
+
+[tool.ruff.lint]
+select = [
+    "F", "E9", "B", "C90", "SIM", "ERA", "T20", "ARG", "S110", "S112", "BLE",
+    "FIX", "PIE", "RET", "PERF", "RUF100", "PLR0911", "PLR0912", "PLR0913", "PLR0915",
+    "I", "C4", "PLW1510", "TRY004",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 20
+
+[tool.ruff.lint.isort]
+# tests/helpers.py places the unpacked Skill on the import path before loading gpk.
+force-to-top = ["helpers"]
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 50

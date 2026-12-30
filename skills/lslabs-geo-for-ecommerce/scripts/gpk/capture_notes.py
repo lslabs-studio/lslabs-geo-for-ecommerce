@@ -4,9 +4,20 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from .capture_markers import (_FROM_SUPER, _NOTE_HEADING, _SHAPE, _dedupe, _scan_text_markers,
-    _DEF_SYMBOL, _DEF_NUMBER, _DEF_WORD, _UNITS, _NUMERIC)
-from .capture_extract import (_FAQ_HEADING, _is_question)
+from .capture_extract import _FAQ_HEADING, _is_question
+from .capture_markers import (
+    _DEF_NUMBER,
+    _DEF_SYMBOL,
+    _DEF_WORD,
+    _FROM_SUPER,
+    _NOTE_HEADING,
+    _NUMERIC,
+    _SHAPE,
+    _UNITS,
+    _dedupe,
+    _scan_text_markers,
+)
+from .common import CONTENT_ZONES
 
 NO_SECTION = "b0000"
 # --------------------------------------------------------------------------
@@ -247,6 +258,9 @@ def _attach_references(items, order, choose):
             if name not in item["refs"] or (name, item["section"]) in inline_sections:
                 continue
             targets = _dedupe(choose(holder, name))
+            if item["zone"] in CONTENT_ZONES:
+                # Explicitly cited footer notes can qualify a claim. Never promote reviews or other products.
+                targets = [i for i in targets if items[i]["zone"] in (*CONTENT_ZONES, "footer")]
             if not targets:
                 unresolved.append(name)
             if len(targets) > 1:
@@ -256,7 +270,7 @@ def _attach_references(items, order, choose):
                 chosen.setdefault((name, target), []).append(item["section"])
                 if items[target]["kind"] in ("text", "list"):
                     items[target]["kind"] = "footnote"
-                if item["zone"] in ("main", "unknown"):  # 註腳常放在頁尾，但屬於被引用的內容
+                if item["zone"] in CONTENT_ZONES:
                     items[target]["zone"] = item["zone"]
         if len(picks) > 1:
             split.append(name)

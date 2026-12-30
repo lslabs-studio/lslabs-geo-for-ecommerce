@@ -1,4 +1,4 @@
-# lslabs-geo-for-ecommerce 架構契約（工作名稱）
+# lslabs-geo-for-ecommerce 架構契約
 
 這份文件是模組之間的介面約定。程式、Skill 與實驗都以這裡的檔案格式為準。
 
@@ -11,27 +11,37 @@
 1. Agent 負責需要判斷的步驟：從頁面讀出事實與條件、寫稿、出題。
 2. 程式負責不變條件：引文必須逐字存在於快照、數字必須能追到來源、條件與數字的距離、固定切段與檢索、計分、雜湊與收據。
 3. Agent 提出，程式驗證。Agent 寫下的每筆事實都要帶逐字引文，程式對不上就退回。
-4. 核心只用 Python 3.10+ 標準函式庫。Playwright 為選用（頁面需要瀏覽器渲染時）。不呼叫付費 API。
-5. 程式碼不得出現任何商品名、品牌、品類專用規則或預先寫好的答案。測試用自製的合成 HTML，不放第三方頁面。
+4. 核心只用 Python 3.10+ 標準函式庫。Playwright 為選用（頁面需要瀏覽器渲染時）。離線流程不呼叫模型。選用 `baseline` 或模型判讀時會使用外部命令列，可能消耗額度。
+5. Python 事實帳本不預設品類或答案，使用自製 HTML 測試頁面結構。選用的 JS 型錄工具另有中英文品類詞表與示範文案，兩套檢查結果不可互換。
 
 ## 目錄
 
 ```
 lslabs-geo-for-ecommerce/
   ARCHITECTURE.md  README.md  LICENSE  THIRD_PARTY.md
+  pyproject.toml                 安裝 gpk 與 gpk-compare，無 Python 執行期依賴
+  tools/catalog/                 獨立的瀏覽器型錄頁與 JS 規則，review.mjs 亦採用這套規則
   skills/lslabs-geo-for-ecommerce/          可直接複製安裝的 Skill
     SKILL.md
     references/                 方法說明、檔案格式、失敗處理
     scripts/gpk.py              入口：python scripts/gpk.py <命令>
+    scripts/compare.py          簡式證據矩陣入口
     scripts/gpk/                套件本體
+      compare.py  version.py
       common.py  text.py  measurements.py  ledger.py  diagnose.py  lint.py
       capture.py  capture_tree.py  capture_extract.py
       capture_markers.py  capture_notes.py
       chunk.py  bm25.py  probes.py  baseline.py  verify.py  readers.py
       report.py  cli.py
   tests/                        unittest，從 repo 根目錄執行
-  benchmark/                    可重現的評測材料與重算指令
+  benchmark/                    本機回歸案例與歷史試驗解讀，未附原始研究包
 ```
+
+## 證據範圍
+
+[簡式比較](skills/lslabs-geo-for-ecommerce/comparison.md)接受具名摘錄，或經檔案雜湊確認、判定為 `ok` 的快照。快照只採 `main`、`unknown` 區塊，重複全文時必須指明 `block_id`。擷取到的 Product、ProductGroup、內嵌 hasVariant 與直接 offers 的 SKU 必須和指定型號一致，報價欄位只列出供人工核對。`supported` 表示成功連回原文，相關性與真假留給編輯判讀。
+
+帳本的自動選取同樣以 `main`、`unknown` 為限，也可明確指定其他區塊。`ledger check` 拒絕超出 `scope.block_ids` 的引文。空白稿件不參與比對或驗證。
 
 ## 一次執行的資料夾
 
@@ -156,7 +166,7 @@ lslabs-geo-for-ecommerce/
 
 成對題的可答判定：一對題裡，`yes` 題需要事實與條件都可見，`no` 題需要讓人看得出不符合的那個條件可見。兩題所需都在同一段內，這一對才算可答。
 
-`--reader claude` 或 `--reader codex` 時再跑判讀模型。每個（稿件、切法、題目）一次獨立呼叫，只給切段與題目，要求回傳 JSON：`{"verdict":"yes|no","quote":"從上文逐字摘出的依據，沒有則空字串"}`。保存原始回覆、提示雜湊、模型、時間。解析只接受合法 JSON 內唯一的 `verdict`，另記嚴格格式是否通過。計分分開列：判定是否符合 `gold`、成對兩題是否都對、`quote` 是否逐字存在於所給切段、`quote` 是否含所需數值。失敗分類為格式失敗、傳輸失敗、額度中止，不與答錯混計。偵測到超額計費或額度將盡時立即停止。
+`--reader claude` 或 `--reader codex` 時再跑判讀模型。每個（稿件、切法、題目）一次獨立呼叫，只給切段與題目，要求回傳 JSON：`{"verdict":"yes|no","quote":"從上文逐字摘出的依據，沒有則空字串"}`。保存原始回覆、提示雜湊、模型、時間。解析只接受合法 JSON 內唯一的 `verdict`，另記嚴格格式是否通過。計分分開列：判定是否符合 `gold`、成對兩題是否都對、`quote` 是否逐字存在於所給切段、`quote` 是否含所需數值。失敗分類為格式失敗、傳輸失敗、額度中止，不與答錯混計。偵測到額度警告時停止後續呼叫，無法事先保證帳戶費用。
 
 ### report
 
@@ -172,14 +182,14 @@ gpk ledger init --run DIR [--add | --add-notes | --as-notes | --as-main | --remo
 gpk ledger check --run DIR
 gpk diagnose --run DIR
 gpk probes check --run DIR
-gpk baseline --run DIR [--reader claude] [--model M] [--effort E] [--name direct] [--limit N] [--force]
+gpk baseline --run DIR --reader claude|codex --model M [--effort E] [--name direct] [--limit N] [--force]
 gpk lint --run DIR --draft NAME [--strict] [--limit N] [--explain] [--with-notes]
 gpk verify --run DIR --drafts original,direct,kit [--reader none|claude|codex] [--model M] [--effort E]
            [--views "whole,sentence,fixed80,bm25_1"] [--bm25-chunk paragraph] [--limit N] [--workers N] [--allow-warning]
 gpk report --run DIR --final kit [--baseline direct]
 ```
 
-`baseline` 用訂閱命令列開一個全新的獨立對話，只給原稿主文、註腳與一句固定的一般改稿要求，把回覆存成對照稿並留收據，代表使用者直接請 AI 改的結果。`lint --strict` 在下列任一情況不通過，並逐條寫進 `strict_failures`：未溯源數字、條件錯配、已保留事實的關鍵條件遺失、關鍵條件與數值不在同一句、限定詞遺失、超過 `--limit`。沒被認出的事實列在 `unrecognized_facts`，其中無數值的事實要靠 `maps` 指認才會被檢查。
+`baseline` 必須明確指定判讀端與帳戶可用的模型。`requested_model` 保留使用者輸入的型號或別名，`model` 只記命令列回報的執行型號。工具透過命令列要求獨立對話，只給原稿主文、註腳與一句固定的一般改稿要求，把回覆存成對照稿並留收據，代表使用者直接請 AI 改的結果。`lint --strict` 在下列任一情況不通過，並逐條寫進 `strict_failures`：未溯源數字、條件錯配、已保留事實的關鍵條件遺失、關鍵條件與數值不在同一句、限定詞遺失、超過 `--limit`。沒被認出的事實列在 `unrecognized_facts`，其中無數值的事實要靠 `maps` 指認才會被檢查。
 
 狀態碼：0 成功，1 檢查未通過（輸出逐項原因），2 輸入或用法錯誤，3 抓取失敗、頁面不適用，或模型命令列不可用。所有命令加 `--json` 時在標準輸出印單一 JSON。Windows 主控台預設不是 UTF-8，入口必須自行把標準輸出設為 UTF-8。
 

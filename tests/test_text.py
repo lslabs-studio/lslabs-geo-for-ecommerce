@@ -40,6 +40,20 @@ class Sentences(unittest.TestCase):
 
 
 class Numbers(unittest.TestCase):
+    def test_single_letter_hyphenated_units_and_decimal_commas(self):
+        for sample, expected in [("450-g lamp", ("450", "g")), ("25-W bulb", ("25", "W")),
+                                 ("2 pounds", ("2", "lb")), ("USD 999", ("999", "美元")),
+                                 ("1,5 kg", ("1.5", "kg")), ("1,500 g", ("1500", "g"))]:
+            self.assertEqual(nums(sample), [expected], sample)
+        self.assertEqual([n.kind for n in text.numeric_expressions("AB-450-G")], ["model"])
+
+    def test_distinct_units_keep_significant_case(self):
+        for small, large in [("mW", "MW"), ("mV", "MV"), ("mA", "MA"), ("mHz", "MHz"),
+                             ("Mbps", "MBps"), ("Mb/s", "MB/s"), ("Gb", "GB")]:
+            with self.subTest(unit=large):
+                self.assertNotEqual(nums("5 " + small), nums("5 " + large))
+        self.assertEqual(nums("100 Mbps"), nums("100 Mb/s"))
+        self.assertEqual(nums("100 MBps"), nums("100 MB/s"))
     def test_same_unit_different_spelling(self):
         for a, b in (("1.5 hr", "1.5 小時"), ("10 mins", "10分鐘"), ("7 公分", "7cm"), ("3 inch", "3 吋"),
                      ("20 ㎡", "20 平方公尺"), ("1,200 mAh", "１２００mAh"), ("50％", "50 %"), ("7-hour", "7 小時")):

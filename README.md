@@ -2,41 +2,34 @@
 
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Which buyer questions can AI answer from a competitor’s product page but not yours?**
+**Check which claims in a product listing you can trace back to the right model.** A lamp lasts up to eight hours on low and three on high. The rival lists a weight of 450 g. Can you put “450 g” on your page?
 
-Give your agent a product URL. Get a side-by-side comparison, a rewritten listing and a buyer FAQ grounded in your specs.
+The offline checker links your selected quotes to their source, keeps rival data separate and flags new measurements in a draft. An editor or agent chooses the questions, judges relevance and writes the copy. The checker does not measure search rankings, AI citations or recommendations.
 
-## Try it on a product page
+## Run the example
 
-Open the project in Claude Code or Codex with **Python 3.10+**. Paste a URL or start with two product descriptions.
-
-> Our lamp runs for up to 8 hours on low and 3 on high. The battery is sold separately. A rival's lamp weighs 450 g and comes with a battery. Rewrite our listing for AI search. What should I ask the supplier?
-
-### From specs to answers
-
-| What shoppers ask | Your lamp | Their lamp |
-|---|---|---|
-| Does it come with a battery? | Sold separately | Included |
-| Will it last 8 hours on high? | Up to 3 hours | Unlisted |
-| How much does it weigh? | **Ask the supplier** | 450 g |
-
-**Product copy**
-
-> Choose low brightness for up to 8 hours of light, or switch to high for up to 3 hours. Battery sold separately.
-
-**FAQ · Can I get 8 hours at full brightness?**  
-High lasts up to 3 hours. For up to 8 hours, use the low setting.
-
-The comparison tells you which detail to ask for next. A supplier can fill the gap with this model’s weight.
-
-## Run a five-question comparison
+From the downloaded project folder, use Python 3.10+ with its standard library. No account or Node.js is needed.
 
 ```sh
-python -B -X utf8 skills/lslabs-geo-for-ecommerce/scripts/compare.py skills/lslabs-geo-for-ecommerce/examples/comparison.json --out trial
+python skills/lslabs-geo-for-ecommerce/scripts/compare.py --example --out trial
 ```
 
-The [sample listing](skills/lslabs-geo-for-ecommerce/examples/comparison.json) answers **3 of 5** questions. Only the rival gives a weight. Neither page covers rain.
+The [fictional lamp brief](skills/lslabs-geo-for-ecommerce/examples/comparison.json) links the seller's own evidence to **3 of 5 questions**. The seller specifies battery inclusion and runtime on both settings. Only the rival lists a weight. Neither source covers rain.
 
-Open `trial/matrix.json` to see the source behind each answer. Send `trial/share.md` to your editor and run the same questions after the next update.
+- Read `trial/matrix.json` to check each link. “Supported” means a full source line matched. A true statement can still answer the wrong question.
+- Use `trial/source-copy.txt` as material for a draft. Ask the supplier for the weight of this model. The summary in `trial/share.md` omits source text.
+- Save a draft mentioning “450 g” and repeat the command with `--draft product.md` **in place of** `--out trial`. Exit 1 flags that measurement. Swapping the brightness labels can pass both this check and the optional catalog rules. Read each line against the source or encode the conditions in the [ledger](EXAMPLES.md#check-a-bound-draft).
 
-[How it works](skills/lslabs-geo-for-ecommerce/comparison.md) · [Catalog examples](EXAMPLES.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE) · [LS-Labs](https://lslabs.tw/en/)
+For repeated use, install this checkout into a virtual environment with `python -m pip install .`. Then run `gpk-compare --example` or `gpk --help` from any folder. The comparison command uses English. The advanced `gpk` workflow uses Traditional Chinese, including its optional model rewrite prompt. To work with an agent, give it the [Skill folder](skills/lslabs-geo-for-ecommerce/SKILL.md) from this repository.
+
+## Choose the check
+
+| What you have | Where to start |
+|---|---|
+| Two texts or a CSV, no terminal | Open `tools/catalog/index.html` locally. This optional [catalog checker](EXAMPLES.md) has its own English and Chinese rules for common units and conditions. |
+| A product page or saved evidence | Follow the [comparison guide](skills/lslabs-geo-for-ecommerce/comparison.md). Capture can read a saved file. Live fetches and model calls require separate choices. |
+| Several drafts with conditional claims | Use the [ledger and offline checks](EXAMPLES.md#check-a-bound-draft). A match can miss paraphrases, negation and scope. |
+
+In a [12-page pilot](benchmark/README.md), method instructions alone and the full Skill both scored 64.0% on paired questions when the reader saw one sentence. The results did not establish a writing advantage for the full tool. Use it when you need repeatable checks and an evidence trail.
+
+[Contribute](CONTRIBUTING.md) · [Data boundaries](SECURITY.md) · [MIT](LICENSE) · [LS-Labs](https://lslabs.tw/en/)

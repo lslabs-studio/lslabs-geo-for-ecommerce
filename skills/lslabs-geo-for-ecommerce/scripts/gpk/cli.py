@@ -5,7 +5,18 @@ import argparse
 import json
 import sys
 
-from . import __version__, baseline, common, diagnose, ledger, lint, probes, report, verify
+from . import (
+    __version__,
+    baseline,
+    capture,
+    common,
+    diagnose,
+    ledger,
+    lint,
+    probes,
+    report,
+    verify,
+)
 from .common import GpkError
 
 
@@ -16,12 +27,7 @@ def build_parser():
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("--run", required=True, metavar="DIR", help="本次執行的資料夾")
     shared.add_argument("--json", action="store_true", help="在標準輸出印單一 JSON")
-    try:
-        from . import capture
-    except ImportError:
-        capture = None
-    if capture:
-        capture.register(sub)
+    capture.register(sub)
     for module in (ledger, diagnose, baseline, probes, lint, verify, report):
         module.register(sub, shared)
     return parser

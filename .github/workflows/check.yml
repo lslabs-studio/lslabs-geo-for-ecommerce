@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -23,7 +24,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: node --test "tests/*.test.mjs"
-      - run: python -B -X utf8 -m unittest discover -s tests
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm test
+      - run: node scripts/smell-gate.mjs --base origin/main
+      - run: python -m pip install "ruff==0.17.6" "build>=1.2,<2"
+      - run: ruff check --ignore-noqa .
+      - run: python -m unittest discover -s tests
+        env:
+          PYTHONUTF8: "1"
+      - run: python -m build
+      - run: python -m pip install --no-index --find-links=dist --pre lslabs-geo-for-ecommerce
+      - run: gpk --version
+        working-directory: ${{ runner.temp }}
+      - run: gpk-compare --example --out trial
+        working-directory: ${{ runner.temp }}
+      - run: python -m pip install --editable .
+      - run: gpk-compare --example --out editable-trial
+        working-directory: ${{ runner.temp }}
       - run: node review.mjs examples/corrected.csv
       - run: node scripts/standalone.mjs ci-viewer.html

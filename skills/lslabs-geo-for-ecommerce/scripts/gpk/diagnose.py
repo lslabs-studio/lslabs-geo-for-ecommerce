@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from . import chunk, common, ledger as ledgers, text
+from . import chunk, common, text
+from . import ledger as ledgers
 from .common import ratio, show_ratio
 from .lint import Hit, Locator, missing_qualifier
 

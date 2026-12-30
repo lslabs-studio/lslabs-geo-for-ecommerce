@@ -7,9 +7,9 @@ from . import text
 
 
 def locate(passage, quote):
-    """引文在區塊中的位置。先歸一再比，比不到時退回原字串（例如單獨一個上標）。"""
+    """保留詞界與數字邊界。只有歸一時移除的上標註腳可以單獨逐字定位。"""
     found = text.find_all(passage, quote)
-    if not found and quote.strip():
+    if not found and quote.strip() and all(c in text.SUPERSCRIPTS for c in quote.strip()):
         found = [(m.start(), m.end()) for m in re.finditer(re.escape(quote.strip()), passage)]
     return found
 

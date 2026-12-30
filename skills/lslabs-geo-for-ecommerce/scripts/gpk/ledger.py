@@ -8,8 +8,15 @@ from itertools import combinations
 from . import common, text
 from .common import GpkError
 from .measurements import (
-    _count_spans, _header_match, _match_spans, _value_problem, counter_class,
-    locate, mention_spans, value_in, value_spans,
+    _count_spans,
+    _header_match,
+    _match_spans,
+    _value_problem,
+    counter_class,
+    locate,
+    mention_spans,
+    value_in,
+    value_spans,
 )
 
 SCHEMA = "gpk.ledger/1"
@@ -100,7 +107,7 @@ def resolve_notes(snapshot, block_ids, extra_notes=(), excluded=()):
             found = note_candidates(snapshot, block, marker, chosen)
             if any(i in chosen for i in found):
                 continue
-            if refs and len(found) == 1:
+            if refs and len(found) == 1 and _in_zone(table[found[0]]):
                 resolved.add(found[0])
                 continue
             others = found or [f["block_id"] for f in snapshot.get("footnotes") or []
@@ -142,13 +149,13 @@ def join_notes(main, notes):
 
 
 def _in_zone(block):
-    return block.get("zone", "unknown") in ("main", "unknown")
+    return block.get("zone") in common.CONTENT_ZONES
 
 
 def select_blocks(snapshot, section=None, blocks=None, grep=None, all_zones=False):
     """依條件選區塊；多個條件取聯集，全空則選整頁。能確定對上的註腳自動納入。
 
-    section 與整頁預設只取 zone 為 main 或 unknown 的區塊。
+    section、grep 與整頁預設只取 zone 為 main 或 unknown 的區塊。
     """
     table = block_table(snapshot)
     chosen = set()
@@ -163,7 +170,8 @@ def select_blocks(snapshot, section=None, blocks=None, grep=None, all_zones=Fals
             raise GpkError(f"快照裡沒有這個區塊：{section}")
         chosen |= {b["id"] for b in snapshot["blocks"] if _under(b, section, table) and (all_zones or _in_zone(b))}
     if grep:
-        chosen |= {b["id"] for b in snapshot["blocks"] if text.contains(b["text"], grep, fold=True)}
+        chosen |= {b["id"] for b in snapshot["blocks"]
+                   if (all_zones or _in_zone(b)) and text.contains(b["text"], grep, fold=True)}
     if not (blocks or section or grep):
         chosen = {b["id"] for b in snapshot["blocks"] if all_zones or _in_zone(b)}
     if not chosen:
@@ -233,13 +241,13 @@ def check(snapshot, ledger):
     if any(e["field"] in malformed or e["field"].endswith(".block_id") for e in out.errors):
         return out.errors, out.warnings  # 結構不完整，後面的檢查沒有意義
     _check_groups(out, facts)
-    _check_ignored(out, table, ledger)
+    selected = set(ids)
+    _check_ignored(out, table, ledger, selected)
     _check_gaps(out, ledger)
     _check_wording(out, facts)
-    removed = set(scope.get("excluded_block_ids") or []) - set(ids)
     for owner, field, block_id in citations(facts):
-        if block_id in removed:
-            out.error(owner, field, f"引文所在的區塊 {block_id} 已從範圍移除")
+        if block_id not in selected:
+            out.error(owner, field, f"引文所在的區塊 {block_id} 不在範圍內，請核對來源後用 ledger init --add 加入")
     _check_coverage(out, table, ledger, [i for i in ids if i in table])
     return out.errors, out.warnings
 
@@ -420,7 +428,7 @@ def critical_texts(fact):
     return {text.normalize(c["text"], fold=True) for c in fact["conditions"] if c.get("critical")}
 
 
-def _check_ignored(out, table, ledger):
+def _check_ignored(out, table, ledger, selected):
     entries = ledger.get("ignored_numbers") or []
     if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
         out.error("ignored_numbers", "ignored_numbers", "必須是物件陣列")
@@ -431,7 +439,11 @@ def _check_ignored(out, table, ledger):
         if not str(entry.get("reason") or "").strip():
             out.error(where, "reason", "沒有理由")
         source = {"block_id": entry.get("block_id"), "quote": entry.get("text")}
-        if _check_quote(out, table, where, "", source) and not text.numeric_expressions(entry["text"]):
+        if not _check_quote(out, table, where, "", source):
+            continue
+        if source["block_id"] not in selected:
+            out.error(where, "block_id", "忽略的數字不在本次範圍內")
+        if not text.numeric_expressions(entry["text"]):
             out.warn(where, "text", "這段文字沒有數字表達")
 
 

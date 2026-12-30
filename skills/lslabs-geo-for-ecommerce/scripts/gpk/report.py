@@ -4,7 +4,8 @@ from __future__ import annotations
 import html
 import re
 
-from . import chunk, common, ledger as ledgers
+from . import chunk, common
+from . import ledger as ledgers
 from .common import GpkError, show_ratio
 from .diagnose import CHUNK_LABELS, KIND_LABELS, issue_rows, label, table_lines
 from .lint import RATIO_LABELS, lint_draft, mapped_items
@@ -403,7 +404,7 @@ def _verify_section(data):
     yield ("table", *verify_rows(data))
     reader = data["verify"].get("reader")
     if reader:
-        yield "p", (f"判讀模型：{reader['reader']}／{reader['model']}（effort {reader['effort']}），"
+        yield "p", (f"指定的判讀模型：{reader['reader']}／{reader['model']}（effort {reader['effort']}），"
                     f"{reader['jobs']} 個工作，{reader['unique_prompts']} 個不重複提示。")
         if reader["stopped"]:
             yield "p", f"判讀提前停止：{reader['stopped']['detail']}。未執行的題目不列入計分。"

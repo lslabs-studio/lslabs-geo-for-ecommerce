@@ -7,7 +7,7 @@ function read(name) {
   if (!/^(?:index\.html|(?:engine|ui)\/[\w.-]+\.(?:js|css|svg))$/.test(name)) {
     throw new Error('Expected a local script, style sheet or icon.');
   }
-  const text=readFileSync(new URL('../'+name,import.meta.url),'utf8').replace(/\r\n?/g,'\n');
+  const text=readFileSync(new URL('../tools/catalog/'+name,import.meta.url),'utf8').replace(/\r\n?/g,'\n');
   if (/<\/(?:script|style)\b/i.test(text) && name!=='index.html') throw new Error('Cannot inline '+name);
   return text;
 }

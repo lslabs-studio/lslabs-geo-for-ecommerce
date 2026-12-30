@@ -13,6 +13,7 @@ from pathlib import Path
 from . import __version__
 
 OK, FAILED, USAGE, UNAVAILABLE = 0, 1, 2, 3
+CONTENT_ZONES = ("main", "unknown")  # Shared by capture, comparison and ledger selection.
 
 
 class GpkError(Exception):

@@ -15,7 +15,8 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from . import common, ledger as ledgers, text
+from . import common, text
+from . import ledger as ledgers
 from .common import GpkError, ratio
 
 WINDOWS = (60, 120)

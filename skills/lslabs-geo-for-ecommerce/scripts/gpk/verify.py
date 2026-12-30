@@ -11,15 +11,16 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import json
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from uuid import uuid4
 
-from . import bm25, chunk, common, ledger as ledgers, probes as probing, text
+from . import bm25, chunk, common, text
+from . import ledger as ledgers
+from . import probes as probing
 from .common import GpkError, ratio, show_ratio
 from .diagnose import CHUNK_LABELS, complete_in, says_any
 from .lint import Locator, lint_draft, lint_with_notes, resolve_map
@@ -129,15 +130,15 @@ def parse_views(value):
 
 def pick_passage(draft, where, probe, view, searched="paragraph"):
     """決定給判讀模型看哪一段。"""
+    pieces = chunk.chunk(draft, searched if view == "bm25_1" else view)
+    if not pieces:
+        raise GpkError("稿件是空的，無法擷取判讀片段")
     if view != "bm25_1":
-        pieces = chunk.chunk(draft, view)
         if view == "whole":
             return pieces[0].text
         value = where.best(probe["needs"]["fact"]) if probe["needs"]["fact"] else None
         if value:
             return next(p.text for p in pieces if p.start <= value.start < p.end)
-    else:
-        pieces = chunk.chunk(draft, searched)
     return pieces[bm25.rank(probe["question"], [p.text for p in pieces])[0][0]].text
 
 
@@ -206,7 +207,19 @@ class Batch:
         return self.folder / f"{key}.json"
 
     def saved(self, key):
-        return common.read_json(self.path(key), optional=True)
+        path = self.path(key)
+        if not common.io_path(path).exists():
+            return None
+        receipt = common.read_json(path)
+        expected = {"schema": "gpk.receipt/1", "prompt_sha256": key, "reader": self.reader.name,
+                    "requested_model": self.reader.model, "effort": self.reader.effort, "problem": None}
+        if not (isinstance(receipt, dict)
+                and all(k in receipt and receipt[k] == value for k, value in expected.items())
+                and isinstance(receipt.get("prompt"), str) and common.sha_text(receipt["prompt"]) == key
+                and "model" in receipt and self.reader.accepts_model(receipt["model"])
+                and isinstance(receipt.get("reply"), str)):
+            raise GpkError(f"判讀收據與這次要求不符或內容不完整：{path}。請先核對，未自動重跑")
+        return receipt
 
     def run(self, prompts):
         """prompts：{sha: 提示}。"""
@@ -395,7 +408,7 @@ def _lines(summary):
     reader = summary["reader"]
     if not reader:
         return lines + ["判讀模型：未執行"]
-    lines.append(f"判讀模型 {reader['reader']}／{reader['model']}：{reader['jobs']} 個工作、"
+    lines.append(f"指定的判讀模型 {reader['reader']}／{reader['model']}：{reader['jobs']} 個工作、"
                  f"{reader['unique_prompts']} 個不重複提示、本次呼叫 {reader['calls']} 次")
     for name, views in reader["scores"].items():
         for view, item in views.items():

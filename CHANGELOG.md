@@ -1,5 +1,12 @@
 # GEO for Ecommerce changes
 
+## 0.5.0rc1 · Unreleased
+
+- Install `gpk` and `gpk-compare` from a local checkout. Try `gpk-compare --example` outside the source tree.
+- Trace snapshot quotes to eligible block IDs and check declared SKUs. Reinspect ambiguous sources. An empty draft or out-of-scope ledger citation now fails.
+- Choose both a reader and model explicitly for `baseline`. Reject mismatched reader receipts and truncated numbers in quotes. Estimate verification calls with `verify --reader claude --limit 0` without installing a model client.
+- The optional browser viewer moved to `tools/catalog/index.html`. The CSV and standalone build commands are unchanged.
+
 ## 0.4.1
 
 Renamed Product Copy Check to GEO for Ecommerce. Use `lslabs-geo-for-ecommerce` for new installations. The four README editions share a runnable example.

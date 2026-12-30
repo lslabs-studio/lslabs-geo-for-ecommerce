@@ -1,17 +1,17 @@
 # GEO for Ecommerce 的證據帳本與改稿流程
 
-[返回首頁](README.md) · v0.4.1。只想先比較兩段文字，可以直接用 `index.html` 或 `node review.mjs`。本篇介紹需要逐字引文與可稽核來源的完整 Python Skill 流程，適用於 Claude Code、Codex 等 Agent。
+[返回首頁](README.md) · 只想先比較兩段文字，可以直接用 `tools/catalog/index.html` 或 `node review.mjs`。本篇介紹需要逐字引文與可稽核來源的完整 Python Skill 流程，適用於 Claude Code、Codex 等 Agent。
 
 直接把網址丟給 AI，也能拿到一份改稿。這個專案多留下可以逐項檢查的檔案：頁面快照與註腳的對應、每個數字附條件與逐字引文的帳本、原稿診斷、改稿的程式檢查結果、原稿與「直接請 AI 改」的對照稿並排驗證的數字，以及模型呼叫的收據。
 
-它不宣稱能提高 AI 引用、推薦、排名或流量。這些效果我們沒有量測，「把條件貼著數字寫會提高 AI 引用或推薦」在我們查過的文獻裡也沒有依據。檢查通過的意思，是稿件裡的數字追得到來源，帳本列出的關鍵條件和數字寫在同一句。
+它不宣稱能提高 AI 引用、推薦、排名或流量。這些效果我們沒有量測，「把條件貼著數字寫會提高 AI 引用或推薦」在我們查過的文獻裡也沒有依據。嚴格檢查只處理程式能辨認的數字與條件，仍要人工確認型號、語意、否定與同數值的多種用途。
 
 ## 安裝
 
 需要 Python 3.10 以上，不必安裝任何第三方套件。下列兩項是選用的：
 
 - **Playwright**：頁面內容要靠瀏覽器渲染時，`gpk capture --render` 會用到。安裝指令是 `pip install playwright` 與 `playwright install chromium`。
-- **Claude Code 命令列**：`gpk baseline`（產生對照稿）與 `gpk verify --reader claude`（請模型判讀）會用到，使用的是你自己的訂閱額度。`--reader codex` 已寫好，但這一版沒有實測。
+- **外部模型命令列**。`gpk baseline --reader claude --model sonnet` 產生對照稿，`gpk verify --reader claude` 請模型判讀。兩者會傳送內容給外部服務，可能消耗額度。對照稿必須明確指定 `--reader` 與 `--model`。`sonnet` 是可變的別名，實驗請改用帳戶能執行的完整版本，核對收據中的 `requested_model` 和 `model`。後者為空表示未回報實際型號。`verify --reader codex` 也必須指定模型。此版自動化測試模擬模型回覆。
 
 ### 裝成 Skill
 
@@ -33,19 +33,19 @@ cp -R skills/lslabs-geo-for-ecommerce ~/.claude/skills/
 
 ### 只用命令列
 
-不裝 Skill 也能直接執行 `scripts/gpk.py`。先在本資料夾的根目錄定義一個簡寫，後面的範例都用它。
+在虛擬環境中從專案根目錄執行 `python -m pip install .`，之後在任意目錄使用 `gpk` 或 `gpk-compare --example`。也可以跳過安裝，在專案根目錄定義以下簡寫。
 
 Windows PowerShell：
 
 ```powershell
-function gpk { python -X utf8 "skills/lslabs-geo-for-ecommerce/scripts/gpk.py" @args }
+function gpk { python "skills/lslabs-geo-for-ecommerce/scripts/gpk.py" @args }
 gpk --help
 ```
 
 macOS／Linux：
 
 ```bash
-gpk() { python3 -X utf8 skills/lslabs-geo-for-ecommerce/scripts/gpk.py "$@"; }
+gpk() { python3 skills/lslabs-geo-for-ecommerce/scripts/gpk.py "$@"; }
 gpk --help
 ```
 
@@ -106,37 +106,38 @@ gpk diagnose --run runs/demo
 gpk probes check --run runs/demo
 ```
 
-**9. 產生對照稿（程式，呼叫模型一次）。** 開一個全新的對話，請 AI 直接改寫原稿。寫完自己的稿之前先不要看內容。
+**9. 選用的外部對照稿。** 預設跳過。只有取得同意並確認額度後才使用下列命令。程式會送出原文，要求使用台灣繁體中文改寫。若傳輸失敗且無回覆會重試一次。寫完自己的稿之前先不要看對照稿。
 
 ```
-gpk baseline --run runs/demo
+gpk baseline --reader claude --model sonnet --run runs/demo
 ```
 
 **10. 寫稿（填內容）。** 把交付稿寫進 `runs/demo/drafts/kit.md`，做法見 [method.md](skills/lslabs-geo-for-ecommerce/references/method.md)。修改原因可以另外記在 `drafts/kit.changes.json`。
 
-**11. 檢查稿件（程式）。** 第一行有問題就照列出的原因修稿。第二、三行只留紀錄，不修稿。
+**11. 檢查稿件（程式）。** 第一行有問題就照列出的原因修稿。第二行只留原稿紀錄。
 
 ```
 gpk lint --run runs/demo --draft kit --strict
-gpk lint --run runs/demo --draft direct
 gpk lint --run runs/demo --draft original --with-notes
 ```
 
-對照稿若用了同義寫法而沒被認出，請先在 `maps/direct.json` 逐字指認再比較，否則會低估它。
+有對照稿時另跑 `gpk lint --run runs/demo --draft direct`。對照稿若用了同義寫法而沒被認出，請先在 `maps/direct.json` 逐字指認再比較，否則會低估它。
 
-**12. 並排驗證（程式）。** 把三份稿件用固定方式切段，計算數字與條件是否還在同一段。這一步不呼叫模型。
+**12. 並排驗證（程式）。** 把原稿和交付稿用固定方式切段，計算數字與條件是否還在同一段。這一步不呼叫模型。
 
 ```
-gpk verify --run runs/demo --drafts "original,direct,kit"
+gpk verify --run runs/demo --drafts "original,kit"
 ```
 
-要請模型實際判讀，加上 `--reader claude`。先用 `--limit 0` 試算，它會印出不重複提示的數量，也就是大約的呼叫次數，並且不會真的呼叫。
+要請模型實際判讀，加上 `--reader claude`。先用 `--limit 0` 試算，它會印出不重複提示的數量，也就是大約的呼叫次數，並且不會真的呼叫。已存的收據若與提示、讀取端、模型或推理設定不符，請先核對，程式不會自動付費重跑。
 
 **13. 產生報告（程式）。** 輸出 Markdown、JSON 與可離線開啟的 HTML。
 
 ```
-gpk report --run runs/demo --final kit --baseline direct
+gpk report --run runs/demo --final kit
 ```
+
+如有對照稿，第 12 步改用 `--drafts "original,direct,kit"`，第 13 步加 `--baseline direct`。
 
 命令回傳 0 表示成功，1 表示檢查沒過，2 表示輸入或用法錯誤，3 表示抓取失敗，或需要的模型命令列不可用。
 
@@ -327,10 +328,10 @@ Haiku 通過全部四項事前條件。Sonnet 在固定 80 字元切法差一筆
 在本資料夾的根目錄執行，不需要網路，也不呼叫模型：
 
 ```
-python -X utf8 -m unittest discover -s tests
+python -m unittest discover -s tests
 ```
 
-目前有 214 個測試。測試資料全部是自製的虛構商品。
+這些回歸測試使用本機資料與模擬回覆，不能重現原始模型試驗。打包與品質檢查見[貢獻指南](CONTRIBUTING.md)。
 
 ## 已知限制
 

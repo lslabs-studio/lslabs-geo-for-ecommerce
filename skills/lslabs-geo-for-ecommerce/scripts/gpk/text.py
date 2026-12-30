@@ -108,10 +108,21 @@ def find_all(text, needle, fold=False):
         # 英數片段要落在詞界上，避免 "5 W" 命中 "15 W"、"AN" 命中 "ANC"
         left = at > 0 and _joined(hay[at - 1], hay[at])
         right = end < len(hay) and _joined(hay[end - 1], hay[end])
-        if not left and not right:
+        if not left and not right and not _cuts_number(hay, at, end):
             spans.append((index[at], index[end - 1] + 1))
         at = hay.find(wanted, at + 1)
     return spans
+
+
+def _cuts_number(hay, start, end):
+    """A quote may not remove a sign or stop inside a decimal or grouped number."""
+    if hay[start].isdigit() and start:
+        before = hay[start - 1]
+        digit = start > 1 and hay[start - 2].isdigit()
+        if (before in ".," and digit) or (before == "-" and not digit):
+            return True
+    return (hay[end - 1].isdigit() and end + 1 < len(hay)
+            and hay[end] in ".," and hay[end + 1].isdigit())
 
 
 def _joined(a, b):
@@ -182,8 +193,10 @@ UNITS = {
     "週": "周 星期 week weeks", "個月": "个月 month months", "年": "year years",
     "月": "", "點": "", "歲": "",
     # 電與能量
-    "W": "瓦 瓦特 watt watts", "kW": "千瓦", "mW": "毫瓦", "Wh": "瓦時", "kWh": "度電 千瓦時",
-    "mAh": "毫安時", "Ah": "安時", "V": "伏特", "mV": "", "A": "安培", "mA": "毫安",
+    "W": "瓦 瓦特 watt watts", "kW": "千瓦", "mW": "毫瓦", "MW": "百萬瓦",
+    "Wh": "瓦時", "kWh": "度電 千瓦時", "mWh": "", "MWh": "",
+    "mAh": "毫安時", "MAh": "", "Ah": "安時", "V": "伏特", "mV": "", "MV": "",
+    "A": "安培", "mA": "毫安", "MA": "",
     "Ω": "歐姆 ohm ohms", "J": "焦耳", "kcal": "大卡 千卡", "cal": "", "hp": "馬力 匹", "BTU": "",
     # 長度、面積、體積
     "mm": "公釐 毫米", "mm2": "平方公釐 平方毫米", "mm3": "", "cm3": "立方公分", "km2": "平方公里",
@@ -193,13 +206,15 @@ UNITS = {
     "L": "l 公升 升 liter liters litre litres", "ml": "毫升 cc c.c.",
     # 重量
     "g": "公克 克 gram grams", "kg": "公斤 千克 kgs", "mg": "毫克", "μg": "ug 微克",
-    "lb": "lbs 磅", "oz": "盎司",
+    "lb": "lbs 磅 pound pounds", "oz": "盎司 ounce ounces",
     # 頻率、聲音、光
-    "Hz": "赫茲", "kHz": "", "MHz": "", "GHz": "", "dB": "分貝", "dBA": "dB(A)", "dBm": "",
+    "Hz": "赫茲", "kHz": "", "mHz": "", "MHz": "", "GHz": "", "dB": "分貝", "dBA": "dB(A)", "dBm": "",
     "fps": "幀 FPS", "nit": "nits 尼特", "lm": "流明", "lux": "", "K": "",
     # 資料
-    "KB": "", "MB": "", "GB": "", "TB": "", "kbps": "", "Mbps": "", "Gbps": "",
-    "MB/s": "", "GB/s": "", "bit": "bits 位元", "像素": "px 畫素", "MP": "", "dpi": "", "ppi": "",
+    "KB": "kB", "MB": "", "GB": "", "TB": "", "kb": "Kb", "Mb": "", "Gb": "", "Tb": "",
+    "kbps": "kb/s Kb/s Kbps", "Mbps": "Mb/s", "Gbps": "Gb/s", "Tbps": "Tb/s",
+    "KB/s": "KBps kBps kB/s", "MB/s": "MBps", "GB/s": "GBps", "TB/s": "TBps",
+    "bit": "bits 位元", "像素": "px 畫素", "MP": "", "dpi": "", "ppi": "",
     # 溫度、壓力、速度
     "°C": "度C 攝氏度", "°F": "度F", "度": "°", "Pa": "帕", "kPa": "", "hPa": "", "bar": "", "psi": "",
     "N": "牛頓", "Nm": "N·m N.m", "km/h": "", "m/s": "", "rpm": "", "轉": "", "ppm": "",
@@ -243,11 +258,16 @@ def _unit_lookup():
     for name, others in UNITS.items():
         for alias in [name, *others.split()]:
             table.setdefault(normalize(alias), name)
-    return table
+    folded = {}
+    for spelling, name in table.items():
+        if len(spelling) > 1:
+            key = spelling.lower()
+            # Case collisions such as mW and MW must never choose a unit by insertion order.
+            folded[key] = name if folded.get(key, name) == name else key
+    return table, folded
 
 
-_ALIASES = _unit_lookup()
-_ALIASES_FOLDED = {k.lower(): v for k, v in reversed(list(_ALIASES.items())) if len(k) > 1}
+_ALIASES, _ALIASES_FOLDED = _unit_lookup()
 _UNIT_RE = re.compile("|".join(re.escape(a) for a in sorted(_ALIASES, key=len, reverse=True)), re.I)
 _CJK_UNIT = "|".join(re.escape(a) for a in sorted(_ALIASES, key=len, reverse=True)
                      if _is_cjk(a[0]) and _ALIASES[a] not in _ARABIC_ONLY and a != "日")
@@ -339,7 +359,7 @@ def _format(number):
     return ("-" if number < 0 else "") + text[:-digits] + "." + text[-digits:]
 
 
-_NUM = re.compile(r"(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?")
+_NUM = re.compile(r"(?P<decimal>(?<![\d,])\d+,\d{1,2}(?![\d,]))|(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?")
 _MIXED = re.compile(r"(?:(\d+) )?(\d+)/(\d+)(?![\d/])")
 _DATE = re.compile(r"(\d{4})([/.\-])(\d{1,2})\2(\d{1,2})(?!\d)")
 _CODE = re.compile(r"\d+(?:\.\d+){2,}|\d+(?:-\d+){2,}")
@@ -347,7 +367,7 @@ _COLON = re.compile(r"\d+(?:\.\d+)?:\d+(?:\.\d+)?(?::\d+)?")
 _TOKEN_TAIL = re.compile(r"[A-Za-z0-9]*(?:[-.][A-Za-z0-9]+)*")
 _TOKEN_HEAD = re.compile(r"[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*[-.]?$")
 _MULTIPLIER = {"百": 100, "千": 1000, "萬": 10 ** 4, "万": 10 ** 4, "億": 10 ** 8, "亿": 10 ** 8}
-_CURRENCY = re.compile(r"(NT|TW|US)?(\$|€|¥|£) ?$", re.I)
+_CURRENCY = re.compile(r"(?:(NT|TW|US)?(\$|€|¥|£) ?|(?<![a-z])(USD|EUR|TWD|NTD) )$", re.I)
 _CURRENCY_UNIT = {"€": "歐元", "¥": "¥", "£": "£"}
 
 
@@ -359,7 +379,7 @@ def _read_unit(s, at):
         start = more.end()
     if s[start:start + 1] == " ":
         start += 1
-    hyphen = s[start:start + 1] == "-" and re.compile(r"-[A-Za-z]{3,}").match(s, start)
+    hyphen = s[start:start + 1] == "-" and re.compile(r"-[A-Za-z]").match(s, start)
     if hyphen:
         start += 1
     m = _UNIT_RE.match(s, start)
@@ -396,7 +416,7 @@ def _read_number(s, at):
         m = _NUM.match(s, at)
         if not m:
             return None
-        number = Fraction(m.group().replace(",", ""))
+        number = Fraction(m.group().replace(",", "." if m["decimal"] else ""))
     end = m.end()
     if s[end:end + 1] == "成" and s[end + 1:end + 2] not in tuple("為员員分功本長果立熟人不就對套"):
         return number * 10, "%", end + 1
@@ -480,6 +500,8 @@ def _series(s, p):
     if money and not unit:
         start = money.start()
         unit = "美元" if (money[1] or "").upper() == "US" else _CURRENCY_UNIT.get(money[2], "元")
+        if money[3]:
+            unit = canonical_unit(money[3])
     if not unit and (m := _TIMES_WORD.match(s, end)):
         return [([_format(number)], "", start, end, "count")], m.end()
     first = (number, unit, start, end)

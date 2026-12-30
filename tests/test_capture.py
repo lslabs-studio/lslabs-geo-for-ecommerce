@@ -280,6 +280,20 @@ class ZoneTests(CaptureCase):
         s = self.snap("<div class='page has-reviews related'><h1>範例</h1><p>可用 9 小時</p></div>")
         self.assertEqual({b["zone"] for b in s["blocks"]}, {"main"})
 
+    def test_unknown_charset_falls_back_to_utf8_or_warns(self):
+        warnings = []
+        self.assertEqual(capture._decode("燈具".encode(), "text/html; charset=bogus", warnings), "燈具")
+        self.assertFalse(warnings)
+        self.assertIn("�", capture._decode(b"a\xff", "text/html; charset=bogus", warnings))
+        self.assertTrue(warnings)
+
+    def test_related_aside_and_review_notes_are_not_product_evidence(self):
+        s = self.snap("<main><h1>範例</h1><p>亮燈 8 小時<sup>1</sup></p>" + FILLER +
+                      "<aside class='related'><p>另一款可用 20 小時</p></aside>"
+                      "<div class='reviews'><p id='note-1'>1. 我用了 15 小時。</p></div></main>")
+        self.assertEqual(self.find(s, "另一款")["zone"], "related")
+        self.assertEqual(self.find(s, "我用了")["zone"], "review")
+
     def zones(self, body):
         return {b["text"]: b["zone"] for b in self.snap(body)["blocks"]}
 
@@ -291,6 +305,19 @@ class ZoneTests(CaptureCase):
                 name = tag.split()[0].strip("<>")
                 zones = self.zones(f"<div><p>前文</p></div>{tag}{rows}</{name}>{FILLER}")
                 self.assertIn(zones["風量 | 400 m³"], ("main", "unknown"))
+
+    def test_nested_articles_and_site_chrome_do_not_inherit_main(self):
+        body = ("<main><article><h1>Lamp L1</h1><p>Up to 8 hours.</p></article>"
+                "<article class='related-products'><a href='/other'>Lamp L2: 450 g.</a></article>"
+                "<article class='customer-review'><p>Mine lasts 9 hours.</p></article>"
+                "<footer>Other offer 750 g.</footer>"
+                "<nav>Other brands: 400 g, 500 g, 600 g.</nav></main>")
+        zones = self.zones(body)
+        self.assertEqual(zones["Up to 8 hours."], "main")
+        for line, zone in (("Lamp L2: 450 g.", "related"), ("Mine lasts 9 hours.", "review"),
+                           ("Other offer 750 g.", "footer"), ("Other brands: 400 g, 500 g, 600 g.", "nav")):
+            with self.subTest(line=line):
+                self.assertEqual(zones[line], zone)
 
     def test_tab_content_is_not_nav(self):
         body = ("<main><h1>範例</h1>" + FILLER + "<ul class='item-tab-menu'><li>綠燈代表 0 至 75</li><li>橘燈代表 76 以上</li></ul>"
@@ -561,6 +588,21 @@ class HttpTests(CaptureCase):
         _, verdict, warnings = self.get("/cross")
         self.assertEqual(verdict, "ok")
         self.assertIn("跨網域轉址", warnings)
+
+    def test_redirect_response_is_closed_before_return(self):
+        responses = []
+        get_response = capture.http.client.HTTPConnection.getresponse
+
+        def remember_response(connection):
+            response = get_response(connection)
+            responses.append(response)
+            self.addCleanup(response.close)
+            return response
+
+        with mock.patch.object(capture.http.client.HTTPConnection, "getresponse", remember_response):
+            self.assertEqual(self.get("/same")[1], "ok")
+        self.assertEqual([r.status for r in responses], [302, 200])
+        self.assertTrue(all(r.isclosed() for r in responses))
 
     def test_redirect_target_is_checked_again(self):
         self.assertEqual(self.get("/creds")[1], "error")

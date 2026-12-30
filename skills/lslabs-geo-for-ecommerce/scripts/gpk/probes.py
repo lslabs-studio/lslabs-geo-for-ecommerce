@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from difflib import SequenceMatcher
 
-from . import common, ledger as ledgers
+from . import common
+from . import ledger as ledgers
 from .common import GpkError
 from .text import normalize
 
